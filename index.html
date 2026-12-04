@@ -245,6 +245,19 @@ body[data-v=n] .hero,body[data-v=n] .comp,body[data-v=c] .hero,body[data-v=c] .c
     <div class="sh"><div><h2>Juros recebidos</h2><p id="hmSub">Histórico guardado no Drive</p></div><button id="tgHm" aria-expanded="false">Mostrar</button></div>
     <div id="hmBox" hidden><div class="tools" style="margin-bottom:12px"><div class="seg" id="segHm"><button data-m="mes" class="on">Por mês</button><button data-m="ano">Por ano</button></div><div class="seg" id="hmAnos"></div></div><div class="hm" id="hm"></div></div>
   </section>
+  <section class="card" id="rkCard">
+    <div class="sh"><div><h2>Juros por cliente</h2><p id="rkSub">Quem mais rendeu juros</p></div><button id="tgRk" aria-expanded="false">Mostrar</button></div>
+    <div id="rkBox" hidden>
+      <div class="tools" style="margin-bottom:12px"><div class="seg" id="segRk"><button data-m="mes">Mês</button><button data-m="ano" class="on">Ano</button><button data-m="tudo">Tudo</button></div><div class="seg" id="rkAnos"></div><div class="tools" id="rkMesNav"><button id="rkPrev" aria-label="Mês anterior">‹</button><b id="rkMesT" style="min-width:6.5em;text-align:center"></b><button id="rkNext" aria-label="Próximo mês">›</button></div></div>
+      <div class="st5" id="rkKpi"></div>
+      <div class="rkgrid">
+        <div><h3 class="rkh">Ranking <small id="rkRankSub"></small></h3><div id="rkBars"></div></div>
+        <div><h3 class="rkh" id="rkColT">Mês a mês</h3><div class="rkcols" id="rkCols"></div><div class="rkleg" id="rkLeg"></div><div id="rkDet"></div></div>
+      </div>
+      <details id="rkNomes"><summary>Nomes unificados <small id="rkNn"></small></summary><p class="note" style="max-width:none">O app junta automaticamente grafias diferentes da mesma pessoa (acento, maiúscula, “Sobre Juros (…)”, “1/2”). Nada é apagado da base: só a forma de agrupar.</p><div id="rkSug"></div><div id="rkMap"></div><button id="rkJuntar" style="margin-top:8px">Juntar dois nomes</button></details>
+      <div class="rktip" id="rkTip" hidden></div>
+    </div>
+  </section>
   <section class="card">
     <div class="sh"><div><h2 id="recT">Fixos e parcelados</h2><p>O caixa daqui é separado do Painel. Só os lançamentos ligados a um investimento (e os empréstimos) atualizam o Painel quando você marca como pago.</p></div><button id="tgRec" aria-expanded="false">Mostrar</button></div>
     <div id="recList" hidden></div>
@@ -270,6 +283,26 @@ body[data-v=n] .hero,body[data-v=n] .comp,body[data-v=c] .hero,body[data-v=c] .c
 .cols .c span{font-size:12px;color:var(--mute);white-space:nowrap}.cols .c b{font-size:12px;white-space:nowrap}
 .pv td.n{font-size:13px}.pv th.n{text-align:right}
 .hm .t div.prev{opacity:.4}
+.rkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}@media(max-width:860px){.rkgrid{grid-template-columns:1fr}}
+.rkh{font:600 15px Outfit,sans-serif;margin:6px 0 8px}.rkh small{font:400 12px Inter;color:var(--mute);margin-left:6px}
+.rkr{display:grid;grid-template-columns:1.6em minmax(6em,9.5em) minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:30px;padding:3px 6px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:13px;font-weight:400;color:var(--ink)}
+.rkr:hover{background:var(--bg)}.rkr.sel{background:var(--bg);outline:1px solid var(--line)}.rkr .n{color:var(--mute);font-variant-numeric:tabular-nums}.rkr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkr .t{height:12px}.rkr .t div{height:100%;background:var(--rk1);border-radius:0 4px 4px 0;min-width:2px}.rkr .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rkr .v small{color:var(--mute);margin-left:6px;display:inline-block;min-width:3.2em}
+.rkr.out .t div{background:var(--rk0)}
+#rkKpi{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(max-width:560px){#rkKpi{grid-template-columns:1fr 1fr}#rkKpi b{font-size:16px;white-space:normal}.rkr{grid-template-columns:1.4em minmax(0,1fr) auto;row-gap:3px}.rkr .t{grid-column:2/4;grid-row:2}.rkcols .c span{font-size:10px}}
+.rkcols{display:flex;gap:4px;align-items:flex-end;height:180px;border-bottom:1px solid var(--line);padding-top:6px}
+.rkcols .c{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;cursor:pointer;border:0;background:transparent;padding:0;border-radius:6px}
+.rkcols .c:hover,.rkcols .c.sel{background:var(--bg)}.rkcols .stk{width:100%;max-width:38px;display:flex;flex-direction:column-reverse;gap:2px}.rkcols .stk div{width:100%;min-height:1px}.rkcols .stk div:last-child{border-radius:4px 4px 0 0}
+.rkcols .c span{font-size:11px;color:var(--mute);white-space:nowrap}.rkcols .c.sel span{color:var(--ink);font-weight:600}
+.rkleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:8px 0 4px}.rkleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.rkdet{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}.rkdet h4{margin:0 0 4px;font:600 16px Outfit,sans-serif;display:flex;justify-content:space-between;gap:8px}.rkdet p{margin:2px 0;font-size:13px;color:var(--mute)}
+.rkdet .rkcols{height:110px}.rkdet .rkcols .stk div{background:var(--rk1)}
+.rktip{position:fixed;z-index:50;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);min-width:170px}.rktip b{display:block;font-size:13px;margin-bottom:4px}.rktip div{display:flex;justify-content:space-between;gap:12px}.rktip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+#rkNomes{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}#rkNomes summary{cursor:pointer;font:600 15px Outfit,sans-serif}#rkNomes summary small{font:400 12px Inter;color:var(--mute)}
+.rkm{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rkm b{min-width:10em}.rkm .chip{font-size:11px}.rkm button{min-height:26px;padding:0 8px;font-size:12px}
+.rksug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;margin:6px 0;font-size:13px}.rksug span{flex:1;min-width:14em}.rksug button{min-height:30px;font-size:12px}
+:root{--rk1:light-dark(#257de0,#338ced);--rk2:light-dark(#f47230,#e76624);--rk3:light-dark(#00b894,#00a888);--rk4:light-dark(#f2a600,#d28e05);--rk5:light-dark(#ee7fac,#e24d8b);--rk0:light-dark(#c4c7cc,#4b4f55)}
 .uso{padding:6px 12px 2px}.uso .tr{height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.uso .tr div{height:100%;background:var(--ink);border-radius:99px}.uso .tr div.alto{background:#f2a600}.uso .tr div.over{background:var(--neg)}.uso span{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
 .pp .r.r4{grid-template-columns:7.5em minmax(0,1fr) auto 30px}
 .bhit{display:grid;width:100%;text-align:left;gap:1px;padding:9px 10px;margin:0 0 6px;min-height:0;font-weight:400}.bhit small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.bhit span{color:var(--mute);font-size:13px}
@@ -337,7 +370,7 @@ const fdt=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1
 const TIPOS={cdb:"CDB",imovel:"Imóvel / obra",outro:"Reposição"};
 let S=null,ref=null,undo=[],timer=null,saving=false,again=false,invF='all',canWrite=true;
 
-const norm=d=>{d.aportado=+d.aportado||0;d.taxa=d.taxa??0.3;d.conta=d.conta||{saldo:0};d.cartao=d.cartao&&typeof d.cartao==='object'?d.cartao:null;if(d.cartao){d.cartao.itens=d.cartao.itens||[];d.cartao.meses=d.cartao.meses||{};d.cartao.fech=d.cartao.fech||{}}for(const k of['emprestimos','investimentos','ca','historico','quitados','recebimentos','lanc'])d[k]=Array.isArray(d[k])?d[k]:[];return d};
+const norm=d=>{d.aportado=+d.aportado||0;d.taxa=d.taxa??0.3;d.conta=d.conta||{saldo:0};d.cartao=d.cartao&&typeof d.cartao==='object'?d.cartao:null;if(d.cartao){d.cartao.itens=d.cartao.itens||[];d.cartao.meses=d.cartao.meses||{};d.cartao.fech=d.cartao.fech||{}}for(const k of['emprestimos','investimentos','ca','historico','quitados','recebimentos','lanc'])d[k]=Array.isArray(d[k])?d[k]:[];d.aliasJuros=d.aliasJuros&&typeof d.aliasJuros==='object'?d.aliasJuros:{};d.aliasIgn=Array.isArray(d.aliasIgn)?d.aliasIgn:[];return d};
 function calc(){
   const t=S.taxa,inv=S.investimentos,emp=ativos();
   const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
@@ -426,6 +459,7 @@ function renderCal(){
   $('#hmAnos').hidden=hmModo!=='mes';$('#hmAnos').innerHTML=anos.map(a=>`<button data-a2="${a}" class="${a===hmAno?'on':''}">${a}</button>`).join('');
   const ks=hmModo==='ano'?anos:kAll.filter(k=>k.startsWith(hmAno)).reverse(),val=k=>hmModo==='ano'?byY[k]:by[k],mx=Math.max(1,...ks.map(val));
   $('#hm').innerHTML=(hmModo==='mes'&&ks.length?`<div class="r" style="font-weight:600"><span>Total ${hmAno}</span><span></span><span class="num">${brl(byY[hmAno]||0)}</span></div>`:'')+ks.map(k=>`<div class="r"><span>${hmModo==='ano'?k:kLabel(k)}</span><div class="t"><div style="width:${val(k)/mx*100}%"></div></div><span class="num">${brl(val(k))}</span></div>`).join('')||'<p class="empty">Quando você marcar juros como recebidos, o total de cada mês aparece aqui.</p>';
+  renderRk();
   // fixos e parcelados
   const rl=S.lanc.filter(l=>(l.rec==='fixo'||l.rec==='parc')&&lancOcc(l,calY,calM));$('#recT').textContent='Fixos e parcelados de '+MES[calM].toLowerCase();
   $('#recList').innerHTML=rl.map(l=>{const inv=S.investimentos.find(i=>i.id===l.inv);return`<div class="lr"><span class="ic ${l.tipo}">${l.tipo==='d'?'−':'+'}</span><span class="ds" data-a="edl" data-s="l" data-id="${esc(l.id)}" data-k=""><b>${esc(l.desc)}</b><small>${l.rec==='fixo'?'todo mês, dia '+(+l.dia||+l.data.slice(8))+(l.fim?' até '+kLabel(l.fim):''):(+l.parcOff?'parcelas '+(1+(+l.parcOff))+' a '+(+l.parcN+(+l.parcOff))+' desde ':l.parcN+' parcelas desde ')+kLabel(l.data.slice(0,7))}${inv?' · lança em '+esc(inv.nome)+' ('+(l.origem==='juros'?'Dinheiro Juros':'Dinheiro Patrick')+')':''}</small></span><b class="num ${l.tipo==='d'?'negt':'pos'}">${brl(l.valor)}</b><span></span></div>`}).join('')||'<p class="empty">Nenhum fixo ou parcelado neste mês.</p>';
@@ -550,6 +584,101 @@ function hmOpen(o){$('#hmBox').hidden=!o;$('#tgHm').textContent=o?'Esconder':'Mo
 $('#tgHm').onclick=()=>hmOpen($('#hmBox').hidden);try{hmOpen(localStorage.getItem('fpsa_hm')==='1')}catch{hmOpen(false)}
 $('#segHm').onclick=e=>{const b=e.target.closest('button');if(!b)return;hmModo=b.dataset.m;[...$('#segHm').children].forEach(x=>x.classList.toggle('on',x===b));S&&renderCal()};
 $('#hmAnos').onclick=e=>{const b=e.target.closest('button');if(!b)return;hmAno=b.dataset.a2;S&&renderCal()};
+/* ---------- juros por cliente (ranking + nomes unificados) ---------- */
+const ALIAS_J={'cris':'Dona Cris','dona cris':'Dona Cris','amiga cris':'Amiga da Cris','mada':'Dona Mada','gilson':'Gilson (Vizinho)','gilson vizinho':'Gilson (Vizinho)','gilson/eloisa':'Gilson (Vizinho)','jeff cleber':'Jeff (Cleber)','jose (cleber)':'José (Cleber)','salim/anaclaudia':'Salim (Ana Claudia)','joao oliveira (kleber)':'João Oliveira (Cleber)','extra de agosto':'Avulso (sem nome)'};
+const SUG_J=[['Seu Zé (Cleber)','José (Cleber)'],['João (Cleber)','João Oliveira (Cleber)'],['João','João (Cleber)'],['Lucas','Lucas (Cleber)'],['Salim (Ana Claudia)','Salim'],['Heloisa (Vizinha)','Gilson (Vizinho)']];
+const kNome=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function limpaNome(s){s=String(s||'').trim();const m=s.match(/^sobre\s+juros\s*\(?\s*(.+?)\s*\)?$/i);if(m)s=m[1];s=s.replace(/\s*\(?\s*(sobre\s+juros|juros\s+extra)\s*\)?$/i,'').replace(/\s+\d+\/\d+$/,'').trim();return s||'Sem nome'}
+function nomeJ(raw){const o=S.aliasJuros||{};let n=o[kNome(raw)]||limpaNome(raw);n=ALIAS_J[kNome(n)]||n;for(let i=0;i<4&&o[kNome(n)]&&kNome(o[kNome(n)])!==kNome(n);i++)n=o[kNome(n)];return n}
+let rkCache=null,rkVer=null,rkVerT=0;
+function rkData(){if(rkVer===S&&rkVerT===S.atualizado&&rkCache)return rkCache;
+  const rows=[],lim=today().slice(0,7);
+  S.recebimentos.forEach(x=>rows.push({raw:x.quem||'',k:x.key,v:+x.valor||0}));
+  S.lanc.forEach(l=>{if(l.cat!=='Juros de empréstimo'||l.tipo!=='r')return;if(l.h)rows.push({raw:l.desc,k:l.data.slice(0,7),v:+l.valor||0});else Object.entries(l.pagos||{}).forEach(([k,v])=>rows.push({raw:l.desc,k,v:+v||0}))});
+  const R=rows.filter(r=>r.k&&r.k<=lim),cnt={};
+  R.forEach(r=>{r.c=nomeJ(r.raw);const kk=kNome(r.c);(cnt[kk]=cnt[kk]||{})[r.c]=(cnt[kk][r.c]||0)+1});
+  const disp={};Object.entries(cnt).forEach(([kk,o])=>disp[kk]=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0]);
+  const vars={};R.forEach(r=>{r.n=disp[kNome(r.c)];(vars[r.n]=vars[r.n]||new Set).add(r.raw.trim())});
+  const meses=[...new Set(R.map(r=>r.k))].sort(),anos=[...new Set(meses.map(k=>k.slice(0,4)))];
+  rkVer=S;rkVerT=S.atualizado;return rkCache={R,vars,meses,anos,nomes:Object.keys(vars).sort((a,b)=>a.localeCompare(b,'pt-BR'))}}
+const somaPor=(R,f)=>{const o={};R.forEach(r=>{if(f(r))o[r.n]=(o[r.n]||0)+r.v});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+let rkModo='ano',rkAno='',rkMes='',rkSel='',rkTudo=false;
+const pctf=(v,t)=>t?(v/t*100).toLocaleString('pt-BR',{maximumFractionDigits:v/t<0.1?1:0})+'%':'—';
+function renderRk(){
+  const D=rkData(),hoje=today().slice(0,7),anoH=hoje.slice(0,4);
+  const lm=somaPor(D.R,r=>r.k===hoje)[0],la=somaPor(D.R,r=>r.k.startsWith(anoH))[0];
+  $('#rkSub').textContent=D.R.length?`Líder de ${MES[+hoje.slice(5)-1].toLowerCase()}: ${lm?lm[0]+' ('+brl(lm[1])+')':'ninguém ainda'} · líder de ${anoH}: ${la?la[0]+' ('+brl(la[1])+')':'—'}`:'Quem mais rendeu juros';
+  if($('#rkBox').hidden)return;
+  if(!rkAno||!D.anos.includes(rkAno))rkAno=D.anos.includes(anoH)?anoH:(D.anos[D.anos.length-1]||anoH);
+  if(!rkMes)rkMes=D.meses.includes(hoje)?hoje:(D.meses[D.meses.length-1]||hoje);
+  $('#rkAnos').style.display=rkModo==='ano'?'':'none';$('#rkMesNav').style.display=rkModo==='mes'?'':'none';
+  $('#rkAnos').innerHTML=D.anos.map(a=>`<button data-rka="${a}" class="${a===rkAno?'on':''}">${a}</button>`).join('');
+  $('#rkMesT').textContent=kLabel(rkMes);
+  [...$('#segRk').children].forEach(b=>b.classList.toggle('on',b.dataset.m===rkModo));
+  const inP=rkModo==='mes'?r=>r.k===rkMes:rkModo==='ano'?r=>r.k.startsWith(rkAno):()=>true;
+  const per=rkModo==='mes'?kLabel(rkMes):rkModo==='ano'?rkAno:'2024 até hoje';
+  const rank=somaPor(D.R,inP),tot=rank.reduce((a,x)=>a+x[1],0),nPg=D.R.filter(inP).length;
+  // comparação com período anterior para o líder
+  const prevF=rkModo==='mes'?(()=>{const[y,m]=rkMes.split('-').map(Number),p=m===1?(y-1)+'-12':y+'-'+pad(m-1);return r=>r.k===p})():rkModo==='ano'?(r=>r.k.startsWith(String(+rkAno-1))):null;
+  const prevTot=prevF?D.R.filter(prevF).reduce((a,r)=>a+r.v,0):0;
+  const top3=rank.slice(0,3).reduce((a,x)=>a+x[1],0);
+  const delta=prevF&&prevTot?(tot-prevTot)/prevTot:null;
+  $('#rkKpi').innerHTML=`<div><span>Maior pagador</span><b>${rank[0]?esc(rank[0][0]):'—'}</b><small>${rank[0]?brl(rank[0][1])+' · '+pctf(rank[0][1],tot)+' do total':'sem juros no período'}</small></div>`+
+    `<div><span>Total de juros</span><b class="pos">${brl(tot)}</b><small>${nPg} pagamento${nPg===1?'':'s'}${delta!==null?` · ${delta>=0?'▲':'▼'} ${pctf(Math.abs(delta)*prevTot,prevTot)} vs ${rkModo==='mes'?'mês':'ano'} anterior`:''}</small></div>`+
+    `<div><span>2º lugar</span><b>${rank[1]?esc(rank[1][0]):'—'}</b><small>${rank[1]?brl(rank[1][1])+' · '+pctf(rank[1][1],tot):''}</small></div>`+
+    `<div><span>Clientes que pagaram</span><b>${rank.length}</b><small>${rank.length>3?'top 3 = '+pctf(top3,tot)+' do total':''}</small></div>`;
+  // ranking
+  const N=rkTudo?rank.length:Math.min(10,rank.length),mx=rank[0]?rank[0][1]:1,resto=rank.slice(N),rv=resto.reduce((a,x)=>a+x[1],0);
+  $('#rkRankSub').textContent=rank.length?`${rank.length} clientes · toque num nome para ver o histórico`:'';
+  $('#rkBars').innerHTML=rank.slice(0,N).map(([n,v],i)=>`<button class="rkr ${n===rkSel?'sel':''}" data-rkn="${esc(n)}" aria-label="${esc(n)}: ${esc(brl(v))}"><span class="n">${i+1}</span><span class="nm">${esc(n)}</span><span class="t"><div style="width:${v/mx*100}%"></div></span><span class="v">${brl(v)}<small>${pctf(v,tot)}</small></span></button>`).join('')+
+    (resto.length?`<button class="rkr out" data-rkall="1"><span class="n">+</span><span class="nm">Outros ${resto.length}</span><span class="t"><div style="width:${rv/mx*100}%"></div></span><span class="v">${brl(rv)}<small>ver todos</small></span></button>`:rkTudo&&rank.length>10?`<button class="rkr out" data-rkall="0"><span class="n"></span><span class="nm">Mostrar só top 10</span><span></span><span></span></button>`:'')||'<p class="empty">Nenhum juro recebido neste período.</p>';
+  // colunas empilhadas: meses do ano (ano/mês) ou anos (tudo)
+  const yr=rkModo==='mes'?rkMes.slice(0,4):rkAno,cols=rkModo==='tudo'?D.anos:Array.from({length:12},(_,i)=>yr+'-'+pad(i+1)).filter(k=>k<=hoje);
+  const inC=c=>rkModo==='tudo'?r=>r.k.startsWith(c):r=>r.k===c;
+  const top5=somaPor(D.R,rkModo==='tudo'?()=>true:r=>r.k.startsWith(yr)).slice(0,5).map(x=>x[0]);
+  const ser=[...top5.map((n,i)=>({n,c:`var(--rk${i+1})`})),{n:'Outros',c:'var(--rk0)'}];
+  const colD=cols.map(c=>{const rr=D.R.filter(inC(c)),o=ser.map(s=>s.n==='Outros'?rr.filter(r=>!top5.includes(r.n)).reduce((a,r)=>a+r.v,0):rr.filter(r=>r.n===s.n).reduce((a,r)=>a+r.v,0));return{c,o,t:o.reduce((a,b)=>a+b,0),lid:somaPor(rr,()=>true)[0]}});
+  const cm=Math.max(1,...colD.map(x=>x.t));
+  $('#rkColT').innerHTML=(rkModo==='tudo'?'Ano a ano':'Mês a mês · '+yr)+'<small>toque numa coluna para abrir o período</small>';
+  $('#rkCols').innerHTML=colD.map((x,ci)=>`<button class="c ${rkModo==='mes'&&x.c===rkMes?'sel':''}" data-rkc="${x.c}" data-rki="${ci}" aria-label="${esc(rkModo==='tudo'?x.c:kLabel(x.c))}: ${esc(brl(x.t))}"><span>${x.t?(x.t>=1000?Math.round(x.t/1000)+'k':Math.round(x.t)):''}</span><div class="stk" style="height:${x.t/cm*80}%">${x.o.map((v,i)=>v>0?`<div style="flex:${v};background:${ser[i].c}"></div>`:'').join('')}</div><span>${rkModo==='tudo'?x.c:MES[+x.c.slice(5)-1].slice(0,3)}</span></button>`).join('')||'<p class="empty">Sem dados.</p>';
+  $('#rkLeg').innerHTML=ser.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('');
+  rkColD={colD,ser,modo:rkModo};
+  // detalhe do cliente
+  if(rkSel&&D.vars[rkSel]){const rr=D.R.filter(r=>r.n===rkSel),tt=rr.reduce((a,r)=>a+r.v,0),byM={};rr.forEach(r=>byM[r.k]=(byM[r.k]||0)+r.v);
+    const ms=D.meses.filter(k=>k>=(Object.keys(byM).sort()[0]||'')),mm=Math.max(1,...Object.values(byM)),ult=Object.keys(byM).sort().pop(),pos=somaPor(D.R,()=>true).findIndex(x=>x[0]===rkSel)+1;
+    const vs=[...D.vars[rkSel]].filter(v=>v!==rkSel);
+    $('#rkDet').innerHTML=`<div class="rkdet"><h4><span>${esc(rkSel)}</span><button data-rkx="1" style="min-height:26px;padding:0 8px;font-size:12px">Fechar</button></h4><p>${pos}º no geral · ${brl(tt)} em ${Object.keys(byM).length} meses · média ${brl(tt/Math.max(1,Object.keys(byM).length))}/mês · último em ${ult?kLabel(ult):'—'}</p>${vs.length?`<p>Também aparece como: ${vs.map(esc).join(', ')}</p>`:''}<div class="rkcols">${ms.map(k=>`<div class="c" style="cursor:default" title="${esc(kLabel(k))}: ${esc(brl(byM[k]||0))}"><div class="stk" style="height:${(byM[k]||0)/mm*85}%"><div style="flex:1"></div></div><span>${k.endsWith('-01')||ms.length<=14?MES[+k.slice(5)-1].slice(0,1)+(k.endsWith('-01')?k.slice(2,4):''):''}</span></div>`).join('')}</div></div>`}
+  else $('#rkDet').innerHTML='';
+  // nomes unificados
+  const grupos=D.nomes.map(n=>({n,v:[...D.vars[n]].filter(x=>x!==n)})).filter(g=>g.v.length),ov=S.aliasJuros||{},ign=S.aliasIgn||[];
+  $('#rkNn').textContent=`· ${D.nomes.length} clientes a partir de ${new Set(D.R.map(r=>r.raw.trim())).size} grafias`;
+  const sug=SUG_J.filter(([a,b])=>D.vars[a]&&D.vars[b]&&!ign.includes(kNome(a)+'>'+kNome(b)));
+  $('#rkSug').innerHTML=sug.map(([a,b])=>`<div class="rksug"><span>Pode ser a mesma pessoa? <b>${esc(a)}</b> e <b>${esc(b)}</b></span><button data-rkj="${esc(a)}" data-rkp="${esc(b)}">Juntar</button><button data-rki2="${esc(kNome(a)+'>'+kNome(b))}">São diferentes</button></div>`).join('');
+  $('#rkMap').innerHTML=grupos.map(g=>`<div class="rkm"><b>${esc(g.n)}</b>${g.v.map(v=>`<span class="chip">${esc(v)}${ov[kNome(v)]||ov[kNome(limpaNome(v))]?` <a href="#" data-rks="${esc(v)}" title="Separar" style="color:inherit">×</a>`:''}</span>`).join('')}</div>`).join('');
+}
+let rkColD=null;
+function rkOpen(o){$('#rkBox').hidden=!o;$('#tgRk').textContent=o?'Esconder':'Mostrar';$('#tgRk').setAttribute('aria-expanded',o);try{localStorage.setItem('fpsa_rk',o?'1':'0')}catch{}S&&renderRk()}
+$('#tgRk').onclick=()=>rkOpen($('#rkBox').hidden);
+$('#segRk').onclick=e=>{const b=e.target.closest('button');if(!b)return;rkModo=b.dataset.m;S&&renderRk()};
+$('#rkAnos').onclick=e=>{const b=e.target.closest('button');if(!b)return;rkAno=b.dataset.rka;S&&renderRk()};
+const rkMv=d=>{const[y,m]=rkMes.split('-').map(Number),t=new Date(y,m-1+d,1);const k=t.getFullYear()+'-'+pad(t.getMonth()+1);if(k>today().slice(0,7))return;rkMes=k;rkAno=k.slice(0,4);S&&renderRk()};
+$('#rkPrev').onclick=()=>rkMv(-1);$('#rkNext').onclick=()=>rkMv(1);
+$('#rkCard').addEventListener('click',e=>{if(!S)return;let b;
+  if(b=e.target.closest('[data-rkn]')){rkSel=rkSel===b.dataset.rkn?'':b.dataset.rkn;renderRk();return}
+  if(b=e.target.closest('[data-rkall]')){rkTudo=b.dataset.rkall==='1';renderRk();return}
+  if(b=e.target.closest('[data-rkx]')){rkSel='';renderRk();return}
+  if(b=e.target.closest('[data-rkc]')){const c=b.dataset.rkc;if(c.length===4){rkModo='ano';rkAno=c}else{rkModo='mes';rkMes=c;rkAno=c.slice(0,4)}$('#rkTip').hidden=true;renderRk();return}
+  if(b=e.target.closest('[data-rkj]')){const a=b.dataset.rkj,p=b.dataset.rkp;mutate(`Juros: “${a}” agrupado com “${p}”`,s=>{s.aliasJuros=s.aliasJuros||{};s.aliasJuros[kNome(a)]=p});return}
+  if(b=e.target.closest('[data-rki2]')){const k=b.dataset.rki2;mutate('Juros: nomes mantidos separados',s=>{s.aliasIgn=s.aliasIgn||[];if(!s.aliasIgn.includes(k))s.aliasIgn.push(k)});return}
+  if(b=e.target.closest('[data-rks]')){e.preventDefault();const v=b.dataset.rks;mutate(`Juros: “${v}” separado`,s=>{const o=s.aliasJuros||{};delete o[kNome(v)];delete o[kNome(limpaNome(v))];delete o[kNome(ALIAS_J[kNome(limpaNome(v))]||'')]});return}
+});
+$('#rkJuntar').onclick=()=>{if(!S)return;const ns=rkData().nomes;form('Juntar dois nomes',[{k:'de',label:'Este nome',type:'list',value:'',options:ns,req:1},{k:'para',label:'passa a contar como',type:'list',value:'',options:ns,req:1}],o=>{const a=(o.de||'').trim(),p=(o.para||'').trim();if(!a||!p||kNome(a)===kNome(p))return;mutate(`Juros: “${a}” agrupado com “${p}”`,s=>{s.aliasJuros=s.aliasJuros||{};s.aliasJuros[kNome(a)]=p})},{ok:'Juntar',info:'Só muda o agrupamento do ranking. Os lançamentos continuam com o nome original.'})};
+const rkCols=$('#rkCols');
+rkCols.addEventListener('mousemove',e=>{const b=e.target.closest('[data-rki]'),T=$('#rkTip');if(!b||!rkColD){T.hidden=true;return}const x=rkColD.colD[+b.dataset.rki];if(!x||!x.t){T.hidden=true;return}
+  T.innerHTML=`<b>${esc(x.c.length===4?x.c:kLabel(x.c))} · ${esc(brl(x.t))}</b>`+x.o.map((v,i)=>v>0?`<div><span><i style="background:${rkColD.ser[i].c}"></i>${esc(rkColD.ser[i].n)}</span><span>${esc(brl(v))}</span></div>`:'').join('')+(x.lid?`<div style="margin-top:4px;color:var(--mute)"><span>Líder</span><span>${esc(x.lid[0])}</span></div>`:'');
+  T.hidden=false;const w=T.offsetWidth,h=T.offsetHeight;T.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';T.style.top=Math.max(8,e.clientY-h-12)+'px'});
+rkCols.addEventListener('mouseleave',()=>{$('#rkTip').hidden=true});
+try{rkOpen(localStorage.getItem('fpsa_rk')==='1')}catch{rkOpen(false)}
 function recOpen(o){$('#recList').hidden=!o;$('#tgRec').textContent=o?'Esconder':'Mostrar';$('#tgRec').setAttribute('aria-expanded',o);try{localStorage.setItem('fpsa_rec',o?'1':'0')}catch{}}
 $('#tgRec').onclick=()=>recOpen($('#recList').hidden);try{recOpen(localStorage.getItem('fpsa_rec')==='1')}catch{recOpen(false)}
 function histOpen(o){$('#histBox').hidden=!o;$('#tgHist').textContent=o?'Esconder histórico':'Mostrar histórico';$('#tgHist').setAttribute('aria-expanded',o);try{localStorage.setItem('fpsa_hist',o?'1':'0')}catch{}}
