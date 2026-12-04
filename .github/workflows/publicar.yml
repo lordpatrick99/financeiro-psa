@@ -1,0 +1,41 @@
+name: Publicar app
+on:
+  workflow_dispatch:
+    inputs:
+      drive_id:
+        description: "ID do arquivo financeiro-psa-app.zip no Drive"
+        required: true
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar a versão nova do Drive
+        run: |
+          curl -sSL -o app.zip "https://drive.google.com/uc?export=download&id=${{ inputs.drive_id }}"
+          unzip -o app.zip -d app && rm app.zip
+          test -f app/index.html
+          mkdir -p site && cp -r app/* site/ && cp -r app/* . && rm -rf app
+      - name: Guardar no repositório
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A ':!site'
+          git commit -m "Versão nova do app" || echo "sem mudanças"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
