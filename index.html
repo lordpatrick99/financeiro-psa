@@ -302,6 +302,10 @@ body[data-v=n] .hero,body[data-v=n] .comp,body[data-v=c] .hero,body[data-v=c] .c
 #rkNomes{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}#rkNomes summary{cursor:pointer;font:600 15px Outfit,sans-serif}#rkNomes summary small{font:400 12px Inter;color:var(--mute)}
 .rkm{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.rkm b{min-width:10em}.rkm .chip{font-size:11px}.rkm button{min-height:26px;padding:0 8px;font-size:12px}
 .rksug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;margin:6px 0;font-size:13px}.rksug span{flex:1;min-width:14em}.rksug button{min-height:30px;font-size:12px}
+#ucKpi{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(max-width:560px){#ucKpi{grid-template-columns:1fr 1fr}#ucKpi b{font-size:16px;white-space:normal}}
+#ucNomes{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}#ucNomes summary{cursor:pointer;font:600 15px Outfit,sans-serif}#ucNomes summary small{font:400 12px Inter;color:var(--mute)}
+.uctop{margin:10px 0 0;font-size:13px}.uctop div{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}.uctop div span:first-child{color:var(--mute)}.uctop div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uctop b{font-weight:500;font-variant-numeric:tabular-nums}
 :root{--rk1:light-dark(#257de0,#338ced);--rk2:light-dark(#f47230,#e76624);--rk3:light-dark(#00b894,#00a888);--rk4:light-dark(#f2a600,#d28e05);--rk5:light-dark(#ee7fac,#e24d8b);--rk0:light-dark(#c4c7cc,#4b4f55)}
 .uso{padding:6px 12px 2px}.uso .tr{height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.uso .tr div{height:100%;background:var(--ink);border-radius:99px}.uso .tr div.alto{background:#f2a600}.uso .tr div.over{background:var(--neg)}.uso span{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:3px}
 .pp .r.r4{grid-template-columns:7.5em minmax(0,1fr) auto 30px}
@@ -342,6 +346,19 @@ body[data-v=n] .hero,body[data-v=n] .comp,body[data-v=c] .hero,body[data-v=c] .c
     <div class="sh"><div><h2>Gastos por ano</h2><p id="gaSub">Valor Patrick (Santander) de cada mês</p></div><button id="tgGa" aria-expanded="false">Mostrar</button></div>
     <div id="gaBox" hidden><div class="tools" style="margin-bottom:12px"><div class="seg" id="segGa"><button data-m="mes" class="on">Por mês</button><button data-m="ano">Por ano</button></div><div class="seg" id="gaAnos"></div></div><div class="hm" id="ga"></div></div>
   </section>
+  <section class="card" id="ucCard">
+    <div class="sh"><div><h2>Uso do cartão por pessoa</h2><p id="ucSub">Quanto cada pessoa usou do cartão ao longo do tempo</p></div><button id="tgUc" aria-expanded="false">Mostrar</button></div>
+    <div id="ucBox" hidden>
+      <div class="tools" style="margin-bottom:12px"><div class="seg" id="segUc"><button data-m="mes">Mês</button><button data-m="ano" class="on">Ano</button><button data-m="tudo">Tudo</button></div><div class="seg" id="ucAnos"></div><div class="tools" id="ucMesNav"><button id="ucPrev" aria-label="Mês anterior">‹</button><b id="ucMesT" style="min-width:6.5em;text-align:center"></b><button id="ucNext" aria-label="Próximo mês">›</button></div><div class="seg" id="ucPat"><button data-p="0" class="on">Sem Patrick</button><button data-p="1">Com Patrick</button></div></div>
+      <div class="st5" id="ucKpi"></div>
+      <div class="rkgrid">
+        <div><h3 class="rkh">Ranking <small id="ucRankSub"></small></h3><div id="ucBars"></div></div>
+        <div><h3 class="rkh" id="ucColT">Mês a mês</h3><div class="rkcols" id="ucCols"></div><div class="rkleg" id="ucLeg"></div><div id="ucDet"></div></div>
+      </div>
+      <details id="ucNomes"><summary>Nomes unificados <small id="ucNn"></small></summary><p class="note" style="max-width:none">O app junta automaticamente grafias diferentes da mesma pessoa (acento, maiúscula, “Elane”, “Pessoal”, “(NÃO MANDAR)”). Compras com dois ou mais nomes (ex.: “Rejane/Elaine”) são divididas em partes iguais, ou pelos valores escritos no nome. Juntar um nome dividido a uma pessoa faz a compra inteira contar só para ela. Nada é apagado da base nem da planilha: só a forma de agrupar.</p><div id="ucSug"></div><div id="ucMap"></div><button id="ucJuntar" style="margin-top:8px">Juntar dois nomes</button></details>
+      <div class="rktip" id="ucTip" hidden></div>
+    </div>
+  </section>
 </main>
 
 <style>
@@ -370,7 +387,7 @@ const fdt=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1
 const TIPOS={cdb:"CDB",imovel:"Imóvel / obra",outro:"Reposição"};
 let S=null,ref=null,undo=[],timer=null,saving=false,again=false,invF='all',canWrite=true;
 
-const norm=d=>{d.aportado=+d.aportado||0;d.taxa=d.taxa??0.3;d.conta=d.conta||{saldo:0};d.cartao=d.cartao&&typeof d.cartao==='object'?d.cartao:null;if(d.cartao){d.cartao.itens=d.cartao.itens||[];d.cartao.meses=d.cartao.meses||{};d.cartao.fech=d.cartao.fech||{}}for(const k of['emprestimos','investimentos','ca','historico','quitados','recebimentos','lanc'])d[k]=Array.isArray(d[k])?d[k]:[];d.aliasJuros=d.aliasJuros&&typeof d.aliasJuros==='object'?d.aliasJuros:{};d.aliasIgn=Array.isArray(d.aliasIgn)?d.aliasIgn:[];return d};
+const norm=d=>{d.aportado=+d.aportado||0;d.taxa=d.taxa??0.3;d.conta=d.conta||{saldo:0};d.cartao=d.cartao&&typeof d.cartao==='object'?d.cartao:null;if(d.cartao){d.cartao.itens=d.cartao.itens||[];d.cartao.meses=d.cartao.meses||{};d.cartao.fech=d.cartao.fech||{};d.cartao.hist=d.cartao.hist&&typeof d.cartao.hist==='object'?d.cartao.hist:{}}for(const k of['emprestimos','investimentos','ca','historico','quitados','recebimentos','lanc'])d[k]=Array.isArray(d[k])?d[k]:[];d.aliasJuros=d.aliasJuros&&typeof d.aliasJuros==='object'?d.aliasJuros:{};d.aliasIgn=Array.isArray(d.aliasIgn)?d.aliasIgn:[];d.aliasCartao=d.aliasCartao&&typeof d.aliasCartao==='object'?d.aliasCartao:{};d.aliasCartaoIgn=Array.isArray(d.aliasCartaoIgn)?d.aliasCartaoIgn:[];return d};
 function calc(){
   const t=S.taxa,inv=S.investimentos,emp=ativos();
   const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
@@ -758,7 +775,7 @@ function syncSant(s,k){const m=s.cartao.meses[k];if(!m||!(+m.total))return'';con
   if(L.rec==='unica')L.valor=v;else{L.ovr=L.ovr||{};if(Math.abs(v-(+L.valor))<0.005)delete L.ovr[k];else L.ovr[k]=v}return'ok'}
 function semearCartao(){S.cartao={ref:curK(),itens:[],meses:{},fech:{}}}
 function virarMes(){const C=S.cartao,cur=curK();if(C&&!C.mbBase)C.mbBase=C.ref;if(!C||C.ref>=cur)return false;
-  while(C.ref<cur){C.fech[C.ref]=porPessoa(C.ref);const n0=C.itens.length;C.itens=C.itens.filter(i=>i.pa<i.pn).map(i=>({...i,pa:i.pa+1,pg:false}));
+  while(C.ref<cur){C.fech[C.ref]=porPessoa(C.ref);C.hist=C.hist||{};if(!C.hist[C.ref])C.hist[C.ref]=itensMes(C.ref).map(i=>[i.pessoa||'',r2(+i.valor||0),i.desc||'',i.pn>1?i.pAt+'/'+i.pn:'Única',i.data||'']);const n0=C.itens.length;C.itens=C.itens.filter(i=>i.pa<i.pn).map(i=>({...i,pa:i.pa+1,pg:false}));
     S.historico.unshift({t:Date.now(),txt:`Cartão: virou para ${kLabel(addM(C.ref,1))}, ${n0-C.itens.length} compras encerradas saíram da tabela`});C.ref=addM(C.ref,1)}
   return true}
 let mbOff=0,gaModo='mes',gaAno='',ctFoco=null,ctOff=0,ctSitV='',ctAll=false;
@@ -816,9 +833,112 @@ function renderCart(){
   $('#gaSub').textContent=kAll.length?`Valor Patrick (Santander) de cada mês · desde ${kLabel(kAll[0])}`:'Valor Patrick (Santander) de cada mês';
   $('#ga').innerHTML=(gaModo==='mes'&&lst.length?`<div class="r" style="font-weight:600"><span>Total ${gaAno}</span><span class="note">${nY[gaAno]||0} meses · média ${brl((byY[gaAno]||0)/(nY[gaAno]||1))}/mês</span><span class="num">${brl(byY[gaAno]||0)}</span></div>`:'')+
     lst.map(x=>{const pv=gaModo==='mes'&&x>curK(),mxx=gaModo==='mes'&&+M[x].max;return`<div class="r" title="${pv?'previsão':''}${mxx?' · máximo '+brl(M[x].max):''}"><span>${gaModo==='ano'?x+` <small class="note">${nY[x]} m</small>`:kLabel(x)+(pv?' <small class="note">prev.</small>':'')}</span><div class="t"><div class="${pv?'prev':''}" style="width:${val(x)/mg*100}%;background:var(--acc)"></div></div><span class="num">${brl(val(x))}${gaModo==='ano'?`<small style="display:block;color:var(--mute);font-size:11px">média ${brl(byY[x]/nY[x])}</small>`:''}</span></div>`}).join('')||'<p class="empty">Sem dados ainda.</p>';
+  renderUc();
 }
 function gaOpen(o){$('#gaBox').hidden=!o;$('#tgGa').textContent=o?'Esconder':'Mostrar';$('#tgGa').setAttribute('aria-expanded',o);try{localStorage.setItem('fpsa_ga',o?'1':'0')}catch{}}
 $('#tgGa').onclick=()=>gaOpen($('#gaBox').hidden);try{gaOpen(localStorage.getItem('fpsa_ga')==='1')}catch{gaOpen(false)}
+/* ---------- uso do cartão por pessoa (histórico + nomes unificados) ---------- */
+const ALIAS_C={'elane':'Elaine','pessoal':'Patrick','pa':'Patrick','patrick jp vini':'Patrick','scoor':'Socorro','6 (ang)':'Angélica','ang':'Angélica','angelica':'Angélica','d.vera':'Vera','d. vera':'Vera','dona vera':'Vera','vera abc':'Vera','tay':'Tayna','joao':'João','sr. bruno':'Bruno','sr bruno':'Bruno','juros':'Encargos do cartão'};
+const SUG_C=[['Maria Helena','Helena'],['Maria','Maria Helena'],['Maria','Maria João'],['Menina ABC','Vera'],['Extra','Patrick']];
+const PROP_C=n=>['patrick','encargos do cartao'].includes(kNome(n));
+function limpaC(s){s=String(s||'').replace(/\(\s*n[aã]o\s+mandar\s*\)/i,'').replace(/\s+ok$/i,'').replace(/\s+/g,' ').trim();if(s.length>3&&s===s.toUpperCase()&&/[A-Z]/.test(s))s=s.toLowerCase().replace(/(^|[\s/(])(\S)/g,(m,a,b)=>a+b.toUpperCase());return s||'Sem nome'}
+function nomeC1(raw){const o=S.aliasCartao||{};let n=o[kNome(raw)]||limpaC(raw);n=ALIAS_C[kNome(n)]||n;for(let i=0;i<4&&o[kNome(n)]&&kNome(o[kNome(n)])!==kNome(n);i++)n=o[kNome(n)];return n}
+// "Rejane/Elaine" → metade para cada · "53,33 Ang/ Socorro 113,20/ 60 Vera" → pelos valores escritos
+function partesC(raw,v){const o=S.aliasCartao||{},r=String(raw||'').trim();if(o[kNome(r)]||o[kNome(limpaC(r))])return[[nomeC1(r),v]];
+  const ps=limpaC(r).split(/\s*\/\s*|\s+e\s+/i).map(x=>x.trim()).filter(Boolean);if(ps.length<2)return[[nomeC1(r),v]];
+  const it=ps.map(p=>{const m=p.match(/\d+(?:[.,]\d+)?/);return{n:nomeC1(p.replace(/\d+(?:[.,]\d+)?/,'').replace(/\s+ok$/i,'').trim()),a:m?num(m[0]):0}}),sa=it.reduce((s,x)=>s+x.a,0);
+  if(it.every(x=>x.a>0)&&sa>0)return it.map(x=>[x.n,v*x.a/sa]);return it.map(x=>[x.n,v/it.length])}
+let ucCache=null,ucVer=null,ucVerT=0;
+function ucData(){if(ucVer===S&&ucVerT===S.atualizado&&ucCache)return ucCache;
+  const C=S.cartao||{},H=C.hist||{},F=C.fech||{},lim=curK(),base=[];
+  Object.entries(H).forEach(([k,l])=>{if(k<=lim&&k!==C.ref)(l||[]).forEach(x=>base.push({raw:x[0]||'',k,v:+x[1]||0,ds:x[2]||'',pc:x[3]||'',dt:x[4]||''}))});
+  Object.entries(F).forEach(([k,o])=>{if(k<=lim&&k!==C.ref&&!H[k])Object.entries(o||{}).forEach(([p,v])=>base.push({raw:p,k,v:+v||0,ds:'(total do mês)',pc:'',dt:''}))});
+  if(C.ref&&C.ref<=lim)itensMes(C.ref).forEach(i=>base.push({raw:i.pessoa||'',k:C.ref,v:+i.valor||0,ds:i.desc||'',pc:i.pn>1?i.pAt+'/'+i.pn:'Única',dt:i.data||''}));
+  const R=[],cnt={};
+  base.forEach(b=>{const pt=partesC(b.raw,b.v);pt.forEach(([c,v])=>{R.push({...b,c,v,sh:pt.length>1});const kk=kNome(c);(cnt[kk]=cnt[kk]||{})[c]=(cnt[kk][c]||0)+1})});
+  const disp={};Object.entries(cnt).forEach(([kk,o])=>disp[kk]=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0]);
+  const vars={};R.forEach(r=>{r.n=disp[kNome(r.c)];(vars[r.n]=vars[r.n]||new Set).add(r.raw.trim())});
+  const meses=[...new Set(R.map(r=>r.k))].sort(),anos=[...new Set(meses.map(k=>k.slice(0,4)))];
+  ucVer=S;ucVerT=S.atualizado;return ucCache={R,vars,meses,anos,nomes:Object.keys(vars).sort((a,b)=>a.localeCompare(b,'pt-BR'))}}
+let ucModo='ano',ucAno='',ucMes='',ucSel='',ucTudo=false,ucPat=false,ucColD=null;
+function renderUc(){
+  if(!S||!S.cartao)return;const D=ucData(),hoje=curK(),anoH=hoje.slice(0,4),okP=r=>ucPat||!PROP_C(r.n),R=D.R.filter(okP);
+  const la=somaPor(R,r=>r.k.startsWith(anoH))[0],lt=somaPor(R,()=>true)[0];
+  $('#ucSub').textContent=R.length?`Quem mais usou em ${anoH}: ${la?la[0]+' ('+brl(la[1])+')':'ninguém ainda'} · desde ${kLabel(D.meses[0])}: ${lt?lt[0]+' ('+brl(lt[1])+')':'—'}`:'Quanto cada pessoa usou do cartão ao longo do tempo';
+  if($('#ucBox').hidden)return;
+  if(!ucAno||!D.anos.includes(ucAno))ucAno=D.anos.includes(anoH)?anoH:(D.anos[D.anos.length-1]||anoH);
+  if(!ucMes)ucMes=D.meses.includes(hoje)?hoje:(D.meses[D.meses.length-1]||hoje);
+  $('#ucAnos').style.display=ucModo==='ano'?'':'none';$('#ucMesNav').style.display=ucModo==='mes'?'':'none';
+  $('#ucAnos').innerHTML=D.anos.map(a=>`<button data-uca="${a}" class="${a===ucAno?'on':''}">${a}</button>`).join('');
+  $('#ucMesT').textContent=kLabel(ucMes);
+  [...$('#segUc').children].forEach(b=>b.classList.toggle('on',b.dataset.m===ucModo));[...$('#ucPat').children].forEach(b=>b.classList.toggle('on',b.dataset.p===(ucPat?'1':'0')));
+  const inP=ucModo==='mes'?r=>r.k===ucMes:ucModo==='ano'?r=>r.k.startsWith(ucAno):()=>true;
+  const rank=somaPor(R,inP),tot=rank.reduce((a,x)=>a+x[1],0),nPg=R.filter(inP).length;
+  const prevF=ucModo==='mes'?(()=>{const p=addM(ucMes,-1);return r=>r.k===p})():ucModo==='ano'?(r=>r.k.startsWith(String(+ucAno-1))):null;
+  const prevTot=prevF?R.filter(prevF).reduce((a,r)=>a+r.v,0):0,top3=rank.slice(0,3).reduce((a,x)=>a+x[1],0),delta=prevF&&prevTot?(tot-prevTot)/prevTot:null;
+  const patV=D.R.filter(r=>inP(r)&&PROP_C(r.n)).reduce((a,r)=>a+r.v,0),nM=new Set(R.filter(inP).map(r=>r.k)).size;
+  $('#ucKpi').innerHTML=`<div><span>Quem mais usou</span><b>${rank[0]?esc(rank[0][0]):'—'}</b><small>${rank[0]?brl(rank[0][1])+' · '+pctf(rank[0][1],tot)+' do total':'ninguém usou no período'}</small></div>`+
+    `<div><span>${ucPat?'Total no cartão':'Total usado por outros'}</span><b>${brl(tot)}</b><small>${nPg} parcela${nPg===1?'':'s'} na fatura${delta!==null?` · ${delta>=0?'▲':'▼'} ${pctf(Math.abs(delta)*prevTot,prevTot)} vs ${ucModo==='mes'?'mês':'ano'} anterior`:''}</small></div>`+
+    `<div><span>2º lugar</span><b>${rank[1]?esc(rank[1][0]):'—'}</b><small>${rank[1]?brl(rank[1][1])+' · '+pctf(rank[1][1],tot):''}</small></div>`+
+    `<div><span>Pessoas que usaram</span><b>${rank.length}</b><small>${rank.length>3?'top 3 = '+pctf(top3,tot)+' do total':''}</small></div>`+
+    `<div><span>Média por mês</span><b>${brl(tot/Math.max(1,nM))}</b><small>${nM} ${nM===1?'mês':'meses'} com uso${ucPat&&patV?' · Patrick '+brl(patV):''}</small></div>`;
+  const N=ucTudo?rank.length:Math.min(10,rank.length),mx=rank[0]?rank[0][1]:1,resto=rank.slice(N),rv=resto.reduce((a,x)=>a+x[1],0);
+  $('#ucRankSub').textContent=rank.length?`${rank.length} pessoas · toque num nome para ver o histórico`:'';
+  $('#ucBars').innerHTML=rank.slice(0,N).map(([n,v],i)=>`<button class="rkr ${n===ucSel?'sel':''}" data-ucn="${esc(n)}" aria-label="${esc(n)}: ${esc(brl(v))}"><span class="n">${i+1}</span><span class="nm">${esc(n)}</span><span class="t"><div style="width:${v/mx*100}%"></div></span><span class="v">${brl(v)}<small>${pctf(v,tot)}</small></span></button>`).join('')+
+    (resto.length?`<button class="rkr out" data-ucall="1"><span class="n">+</span><span class="nm">Outras ${resto.length}</span><span class="t"><div style="width:${rv/mx*100}%"></div></span><span class="v">${brl(rv)}<small>ver todas</small></span></button>`:ucTudo&&rank.length>10?`<button class="rkr out" data-ucall="0"><span class="n"></span><span class="nm">Mostrar só top 10</span><span></span><span></span></button>`:'')||'<p class="empty">Ninguém usou o cartão neste período.</p>';
+  const yr=ucModo==='mes'?ucMes.slice(0,4):ucAno,cols=ucModo==='tudo'?D.anos:Array.from({length:12},(_,i)=>yr+'-'+pad(i+1)).filter(k=>k<=hoje&&k>=(D.meses[0]||''));
+  const inC=c=>ucModo==='tudo'?r=>r.k.startsWith(c):r=>r.k===c;
+  const top5=somaPor(R,ucModo==='tudo'?()=>true:r=>r.k.startsWith(yr)).slice(0,5).map(x=>x[0]);
+  const ser=[...top5.map((n,i)=>({n,c:`var(--rk${i+1})`})),{n:'Outros',c:'var(--rk0)'}];
+  const colD=cols.map(c=>{const rr=R.filter(inC(c)),o=ser.map(s=>s.n==='Outros'?rr.filter(r=>!top5.includes(r.n)).reduce((a,r)=>a+r.v,0):rr.filter(r=>r.n===s.n).reduce((a,r)=>a+r.v,0));return{c,o,t:o.reduce((a,b)=>a+b,0),lid:somaPor(rr,()=>true)[0]}});
+  const cm=Math.max(1,...colD.map(x=>x.t));
+  $('#ucColT').innerHTML=(ucModo==='tudo'?'Ano a ano':'Mês a mês · '+yr)+'<small>toque numa coluna para abrir o período</small>';
+  $('#ucCols').innerHTML=colD.map((x,ci)=>`<button class="c ${ucModo==='mes'&&x.c===ucMes?'sel':''}" data-ucc="${x.c}" data-uci="${ci}" aria-label="${esc(ucModo==='tudo'?x.c:kLabel(x.c))}: ${esc(brl(x.t))}"><span>${x.t?(x.t>=1000?Math.round(x.t/1000)+'k':Math.round(x.t)):''}</span><div class="stk" style="height:${x.t/cm*80}%">${x.o.map((v,i)=>v>0?`<div style="flex:${v};background:${ser[i].c}"></div>`:'').join('')}</div><span>${ucModo==='tudo'?x.c:MES[+x.c.slice(5)-1].slice(0,3)}</span></button>`).join('')||'<p class="empty">Sem dados.</p>';
+  $('#ucLeg').innerHTML=ser.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('');
+  ucColD={colD,ser};
+  // histórico da pessoa
+  if(ucSel&&D.vars[ucSel]){const rr=D.R.filter(r=>r.n===ucSel),tt=rr.reduce((a,r)=>a+r.v,0),byM={};rr.forEach(r=>byM[r.k]=(byM[r.k]||0)+r.v);
+    const mk=Object.keys(byM).sort(),ms=D.meses.filter(k=>k>=(mk[0]||'')),mm=Math.max(1,...Object.values(byM)),ult=mk[mk.length-1],pos=somaPor(D.R.filter(okP),()=>true).findIndex(x=>x[0]===ucSel)+1;
+    const byY={};rr.forEach(r=>{const y=r.k.slice(0,4);byY[y]=(byY[y]||0)+r.v});const pico=mk.reduce((a,k)=>byM[k]>(byM[a]||0)?k:a,'');
+    const vs=[...D.vars[ucSel]].filter(v=>v!==ucSel),nS=rr.filter(r=>r.sh).length;
+    const fut=S.cartao.itens.filter(i=>partesC(i.pessoa,1).some(([c])=>kNome(c)===kNome(ucSel))).map(i=>{const f=(partesC(i.pessoa,1).find(([c])=>kNome(c)===kNome(ucSel))||[0,1])[1];return{v:(+i.valor||0)*f*Math.max(0,i.pn-i.pa),fim:addM(S.cartao.ref,Math.max(0,i.pn-i.pa))}}).filter(x=>x.v>0.005),fv=fut.reduce((a,x)=>a+x.v,0),ff=fut.map(x=>x.fim).sort().pop();
+    const top=[...rr].sort((a,b)=>b.v-a.v).slice(0,5);
+    $('#ucDet').innerHTML=`<div class="rkdet"><h4><span>${esc(ucSel)}</span><button data-ucx="1" style="min-height:26px;padding:0 8px;font-size:12px">Fechar</button></h4><p>${pos?pos+'º no geral · ':''}${brl(tt)} em ${mk.length} ${mk.length===1?'mês':'meses'} · média ${brl(tt/Math.max(1,mk.length))}/mês · primeiro em ${kLabel(mk[0])} · último em ${ult?kLabel(ult):'—'}</p><p>${Object.entries(byY).map(([y,v])=>`${y}: <b style="color:var(--ink);font-weight:500">${brl(v)}</b>`).join(' · ')}${pico?` · maior mês: ${kLabel(pico)} (${brl(byM[pico])})`:''}</p>${fv?`<p>Parcelas que ainda vão cair depois de ${kLabel(S.cartao.ref)}: <b style="color:var(--ink);font-weight:500">${brl(fv)}</b> até ${kLabel(ff)}</p>`:''}${vs.length?`<p>Também aparece como: ${vs.map(esc).join(', ')}${nS?` · ${nS} parcela${nS===1?'':'s'} dividida${nS===1?'':'s'} com outra pessoa`:''}</p>`:''}<div class="rkcols">${ms.map(k=>`<div class="c" style="cursor:default" title="${esc(kLabel(k))}: ${esc(brl(byM[k]||0))}"><div class="stk" style="height:${(byM[k]||0)/mm*85}%"><div style="flex:1"></div></div><span>${k.endsWith('-01')||ms.length<=14?MES[+k.slice(5)-1].slice(0,1)+(k.endsWith('-01')?k.slice(2,4):''):''}</span></div>`).join('')}</div><div class="uctop"><p style="margin:8px 0 2px;color:var(--mute)">Maiores parcelas</p>${top.map(r=>`<div><span>${esc(kLabel(r.k))}</span><span title="${esc(r.ds)}">${esc(r.ds)}${r.pc&&r.pc!=='Única'?' · '+esc(r.pc):''}${r.sh?' · dividida':''}</span><b>${brl(r.v)}</b></div>`).join('')}</div></div>`}
+  else $('#ucDet').innerHTML='';
+  // nomes unificados
+  const grupos=D.nomes.map(n=>({n,v:[...D.vars[n]].filter(x=>x!==n)})).filter(g=>g.v.length),ov=S.aliasCartao||{},ign=S.aliasCartaoIgn||[];
+  $('#ucNn').textContent=`· ${D.nomes.length} pessoas a partir de ${new Set(D.R.map(r=>r.raw.trim())).size} grafias`;
+  const sug=SUG_C.filter(([a,b])=>D.vars[a]&&D.vars[b]&&!ign.includes(kNome(a)+'>'+kNome(b)));
+  $('#ucSug').innerHTML=sug.map(([a,b])=>`<div class="rksug"><span>Pode ser a mesma pessoa? <b>${esc(a)}</b> e <b>${esc(b)}</b></span><button data-ucj="${esc(a)}" data-ucp="${esc(b)}">Juntar</button><button data-uci2="${esc(kNome(a)+'>'+kNome(b))}">São diferentes</button></div>`).join('');
+  $('#ucMap').innerHTML=grupos.map(g=>`<div class="rkm"><b>${esc(g.n)}</b>${g.v.map(v=>`<span class="chip">${esc(v)}${ov[kNome(v)]||ov[kNome(limpaC(v))]?` <a href="#" data-ucs="${esc(v)}" title="Separar" style="color:inherit">×</a>`:''}</span>`).join('')}</div>`).join('');
+}
+function ucOpen(o){$('#ucBox').hidden=!o;$('#tgUc').textContent=o?'Esconder':'Mostrar';$('#tgUc').setAttribute('aria-expanded',o);try{localStorage.setItem('fpsa_uc',o?'1':'0')}catch{}S&&renderUc()}
+$('#tgUc').onclick=()=>ucOpen($('#ucBox').hidden);
+$('#segUc').onclick=e=>{const b=e.target.closest('button');if(!b)return;ucModo=b.dataset.m;S&&renderUc()};
+$('#ucPat').onclick=e=>{const b=e.target.closest('button');if(!b)return;ucPat=b.dataset.p==='1';S&&renderUc()};
+$('#ucAnos').onclick=e=>{const b=e.target.closest('button');if(!b)return;ucAno=b.dataset.uca;S&&renderUc()};
+const ucMv=d=>{const k=addM(ucMes,d);if(k>curK())return;ucMes=k;ucAno=k.slice(0,4);S&&renderUc()};
+$('#ucPrev').onclick=()=>ucMv(-1);$('#ucNext').onclick=()=>ucMv(1);
+$('#ucCard').addEventListener('click',e=>{if(!S)return;let b;
+  if(b=e.target.closest('[data-ucn]')){ucSel=ucSel===b.dataset.ucn?'':b.dataset.ucn;renderUc();return}
+  if(b=e.target.closest('[data-ucall]')){ucTudo=b.dataset.ucall==='1';renderUc();return}
+  if(b=e.target.closest('[data-ucx]')){ucSel='';renderUc();return}
+  if(b=e.target.closest('[data-ucc]')){const c=b.dataset.ucc;if(c.length===4){ucModo='ano';ucAno=c}else{ucModo='mes';ucMes=c;ucAno=c.slice(0,4)}$('#ucTip').hidden=true;renderUc();return}
+  if(b=e.target.closest('[data-ucj]')){const a=b.dataset.ucj,p=b.dataset.ucp;mutate(`Cartão: “${a}” agrupado com “${p}”`,s=>{s.aliasCartao=s.aliasCartao||{};s.aliasCartao[kNome(a)]=p});return}
+  if(b=e.target.closest('[data-uci2]')){const k=b.dataset.uci2;mutate('Cartão: nomes mantidos separados',s=>{s.aliasCartaoIgn=s.aliasCartaoIgn||[];if(!s.aliasCartaoIgn.includes(k))s.aliasCartaoIgn.push(k)});return}
+  if(b=e.target.closest('[data-ucs]')){e.preventDefault();const v=b.dataset.ucs;mutate(`Cartão: “${v}” separado`,s=>{const o=s.aliasCartao||{};delete o[kNome(v)];delete o[kNome(limpaC(v))]});return}
+});
+$('#ucJuntar').onclick=()=>{if(!S)return;const D=ucData(),ns=D.nomes,gs=[...new Set(D.R.map(r=>r.raw.trim()).filter(r=>/\/|\se\s/i.test(r)))].sort();form('Juntar dois nomes',[{k:'de',label:'Este nome (pode ser um nome dividido, ex.: Rejane/Elaine)',type:'list',value:'',options:[...ns,...gs],req:1},{k:'para',label:'passa a contar como',type:'list',value:'',options:ns,req:1}],o=>{const a=(o.de||'').trim(),p=(o.para||'').trim();if(!a||!p||kNome(a)===kNome(p))return;mutate(`Cartão: “${a}” agrupado com “${p}”`,s=>{s.aliasCartao=s.aliasCartao||{};s.aliasCartao[kNome(a)]=p})},{ok:'Juntar',info:'Só muda o agrupamento deste quadro. As compras continuam com o nome original.'})};
+const ucCols=$('#ucCols');
+ucCols.addEventListener('mousemove',e=>{const b=e.target.closest('[data-uci]'),T=$('#ucTip');if(!b||!ucColD){T.hidden=true;return}const x=ucColD.colD[+b.dataset.uci];if(!x||!x.t){T.hidden=true;return}
+  T.innerHTML=`<b>${esc(x.c.length===4?x.c:kLabel(x.c))} · ${esc(brl(x.t))}</b>`+x.o.map((v,i)=>v>0?`<div><span><i style="background:${ucColD.ser[i].c}"></i>${esc(ucColD.ser[i].n)}</span><span>${esc(brl(v))}</span></div>`:'').join('')+(x.lid?`<div style="margin-top:4px;color:var(--mute)"><span>Quem mais usou</span><span>${esc(x.lid[0])}</span></div>`:'');
+  T.hidden=false;const w=T.offsetWidth,h=T.offsetHeight;T.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';T.style.top=Math.max(8,e.clientY-h-12)+'px'});
+ucCols.addEventListener('mouseleave',()=>{$('#ucTip').hidden=true});
+try{ucOpen(localStorage.getItem('fpsa_uc')==='1')}catch{ucOpen(false)}
+// Importa o histórico da planilha "FATURAS Cartão" para a base (formato {"2024-01":[[pessoa,valor,descrição,parcela,data],…]}, JSON ou gzip+base64)
+window.fpsaImportCartaoHist=async x=>{if(typeof x==='string'){const b=Uint8Array.from(atob(x),c=>c.charCodeAt(0));x=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+  if(!S||!S.cartao)throw new Error('Base ainda não carregou');const ks=Object.keys(x).filter(k=>/^\d{4}-\d\d$/.test(k)&&k<S.cartao.ref&&Array.isArray(x[k]));
+  mutate(`Cartão: histórico da planilha importado (${ks.length} meses, ${kLabel(ks.sort()[0])} a ${kLabel(ks[ks.length-1])})`,s=>{s.cartao.hist=s.cartao.hist||{};ks.forEach(k=>s.cartao.hist[k]=x[k])});return ks.length};
 $('#mbPrev').onclick=()=>{mbOff--;S&&renderCart()};$('#mbNext').onclick=()=>{mbOff++;S&&renderCart()};$('#mbHoje').onclick=()=>{mbOff=0;S&&renderCart()};$('#mbHoje').textContent='Mês aberto';
 $('#fCt').oninput=()=>S&&renderCart();['#ctPes'].forEach(s=>$(s).onchange=()=>S&&renderCart());
 const setSit=v=>{ctSitV=v;[...$('#ctSit').children].forEach(x=>x.classList.toggle('on',x.dataset.f===v))};$('#ctSit').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSit(b.dataset.f);S&&renderCart()};
