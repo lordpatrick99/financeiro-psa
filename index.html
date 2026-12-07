@@ -227,7 +227,7 @@ body[data-v=n] .hero,body[data-v=n] .comp,body[data-v=c] .hero,body[data-v=c] .c
   <section class="card" style="margin-top:16px">
     <div class="sh">
       <div class="tools"><button id="cPrev" aria-label="Mês anterior">‹</button><h2 id="cMes" style="min-width:8.5em;text-align:center;font-size:22px"></h2><button id="cNext" aria-label="Próximo mês">›</button><button id="cHoje">Hoje</button></div>
-      <div class="tools"><button class="pri" id="nRec" style="background:var(--s1);border-color:var(--s1)">+ Receita</button><button class="pri" id="nDesp" style="background:var(--neg);border-color:var(--neg)">+ Despesa</button><button class="pri" id="nEmp" style="background:var(--s4);border-color:var(--s4)">+ Empréstimo</button></div>
+      <div class="tools"><button class="pri" id="nRec" style="background:var(--s1);border-color:var(--s1)">+ Receita</button><button class="pri" id="nDesp" style="background:var(--neg);border-color:var(--neg)">+ Despesa</button><button class="pri" id="nEmp" style="background:var(--s4);border-color:var(--s4)">+ Empréstimo</button><button id="bPdfEmp" title="Gerar PDF resumido dos empréstimos de uma pessoa">PDF empréstimos</button></div>
     </div>
     <div class="st5" id="nStats"></div>
     <div id="alerta"></div>
@@ -326,7 +326,7 @@ body[data-v=n] .hero,body[data-v=n] .comp,body[data-v=c] .hero,body[data-v=c] .c
   <section class="card">
     <div class="sh">
       <div class="tools"><button id="ctPrev" aria-label="Mês anterior">‹</button><h2 id="ctMes" style="min-width:8.5em;text-align:center;font-size:22px"></h2><button id="ctNext" aria-label="Próximo mês">›</button><button id="ctHoje">Hoje</button></div>
-      <div class="tools"><button class="pri" id="bCompra">+ Compra</button></div>
+      <div class="tools"><button id="bPdfCt" title="Gerar PDF resumido de uma pessoa">PDF resumo</button><button class="pri" id="bCompra">+ Compra</button></div>
     </div>
     <p id="ctSub" class="note" style="max-width:none;margin:-4px 0 10px"></p><span id="ctT" hidden></span>
     <div class="tools" style="margin:0 0 12px"><div class="seg" id="ctSit"><button data-f="" class="on">Tudo</button><button data-f="sai">Saem no próximo mês</button><button data-f="fica">Continuam</button><button data-f="pend">Não pago</button><button data-f="pg">Pago</button></div><select id="ctPes" style="width:auto"></select><input id="fCt" placeholder="Buscar compra" style="width:190px"><button id="ctLimpa" hidden>Limpar filtros</button></div>
@@ -950,6 +950,71 @@ const ctF=i=>{const ps=[...new Set(S.cartao.itens.map(x=>x.pessoa).filter(Boolea
   return[{k:'desc',label:'Descrição',type:'text',value:i.desc,req:1},{k:'pessoa',label:'Pessoa',type:'list',value:i.pessoa,options:ps},{k:'valor',label:'Valor da parcela',type:'money',value:i.valor,req:1},{k:'pa',label:`Parcela de ${kLabel(S.cartao.ref)} (1 se for única)`,type:'text',value:i.pa||1},{k:'pn',label:'Total de parcelas (1 = única)',type:'text',value:i.pn||1},{k:'data',label:'Data da compra',type:'date',value:i.data||today()}]};
 const fixCt=o=>{const pn=Math.max(1,parseInt(o.pn)||1);return{desc:o.desc,pessoa:o.pessoa,valor:o.valor,data:o.data,pn,pa:Math.min(pn,Math.max(1,parseInt(o.pa)||1))}};
 $('#bCompra').onclick=()=>need()&&S.cartao&&form('Nova compra no cartão',ctF({}),o=>o.valor&&mutate(`Cartão: ${o.desc} (${o.pessoa||'—'}) ${brl(o.valor)}`,s=>s.cartao.itens.push({id:uid(),...fixCt(o),pg:false})),{info:`Entra na tabela de ${kLong(S.cartao.ref)}. Nos meses seguintes a parcela avança sozinha e some quando acabar.`});
+/* ---------- PDFs resumidos (cartão por pessoa e empréstimos) ---------- */
+let jsPdfP=null;
+const loadPdf=()=>jsPdfP||(jsPdfP=new Promise((ok,er)=>{if(window.jspdf)return ok(window.jspdf);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=()=>{jsPdfP=null;er(new Error('Sem internet para carregar o gerador de PDF'))};document.head.appendChild(s)}));
+const pdfTxt=s=>String(s??'').replace(/ | /g,' ');
+const brlP=v=>pdfTxt(brl(v));
+const rsP=v=>{v=r2(+v||0);return v.toLocaleString('pt-BR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' R$'};
+const slugP=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,' ').trim()||'resumo';
+function pdfDoc(){const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'});let y=18;const L=16,R=194,W=R-L;
+  const P={d,L,R,W,get y(){return y},set y(v){y=v},
+    need(h){if(y+h>282){d.addPage();y=18}},
+    t(s,o={}){d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.sz||10);d.setTextColor(...(o.c||[20,24,32]));const tx=pdfTxt(s);
+      if(o.al==='r')d.text(tx,o.x??R,y,{align:'right'});else d.text(o.w?d.splitTextToSize(tx,o.w)[0]:tx,o.x??L,y)},
+    line(c=[200,204,210]){d.setDrawColor(...c);d.setLineWidth(.3);d.line(L,y,R,y)},
+    box(h,c){d.setFillColor(...c);d.roundedRect(L,y,W,h,2,2,'F')}};
+  return P}
+function pdfOut(P,nome){const d=P.d,n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(140,144,150);d.text(pdfTxt(`Gerado em ${fdate(today())} · Financeiro PSA`),P.L,290);if(n>1)d.text(`${i}/${n}`,P.R,290,{align:'right'})}
+  const blob=d.output('blob'),file=new File([blob],nome,{type:'application/pdf'});
+  const baixar=()=>{d.save(nome);toast('PDF gerado: '+nome)};
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:nome}).catch(e=>{if(e&&e.name!=='AbortError')baixar()});else baixar()}
+function pdfGo(fn){loadPdf().then(fn).catch(e=>toast('Não consegui gerar o PDF: '+((e&&e.message)||e)))}
+
+// ---- cartão: itens de um mês (passado vem do histórico guardado) ----
+function itensCtMes(k){const C=S.cartao;if(k>=C.ref)return itensMes(k).map(i=>({pessoa:i.pessoa,valor:+i.valor||0,desc:i.desc,parc:i.pn>1?i.pAt+'/'+i.pn:'Única',ult:i.pn>1&&i.pAt>=i.pn,data:i.data||'',pg:!!i.pg}));
+  return((C.hist||{})[k]||[]).map(h=>{const m=/^(\d+)\/(\d+)$/.exec(h[3]||'');return{pessoa:h[0],valor:+h[1]||0,desc:h[2],parc:h[3]||'Única',ult:m?+m[1]>=+m[2]:false,data:h[4]||'',pg:false}})}
+function itensCtPes(k,p){const r=[];itensCtMes(k).forEach(i=>{partesC(i.pessoa,i.valor).forEach(([n,v])=>{if(kNome(n)===kNome(p))r.push({...i,valor:r2(v),div:partesC(i.pessoa,1).length>1?i.pessoa:''})})});return r.sort((a,b)=>(a.data||'').localeCompare(b.data||''))}
+function nomesCt(){const s=new Map(),add=raw=>partesC(raw,1).forEach(([n])=>{if(n&&!s.has(kNome(n)))s.set(kNome(n),n)});S.cartao.itens.forEach(i=>add(i.pessoa));Object.values(S.cartao.hist||{}).forEach(a=>(a||[]).forEach(h=>add(h[0])));return[...s.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
+function pdfCartao(p,k){const P=pdfDoc(),d=P.d,its=itensCtPes(k,p),k2=addM(k,1),nx=itensCtPes(k2,p),tot=its.reduce((s,i)=>s+i.valor,0),tot2=nx.reduce((s,i)=>s+i.valor,0);
+  P.t('Resumo do cartão',{sz:9,c:[110,116,124]});P.y+=7;P.t(p,{sz:20,b:1});P.y+=8;P.t(`Fatura de ${kLong(k)}${k>=curK()&&k>S.cartao.ref?' (previsão)':''}`,{sz:12});P.y+=8;
+  // tabela do mês
+  const cx=[P.L+2,P.L+20,P.L+128,P.R-2];
+  P.box(8,[238,241,245]);P.y+=5.4;[['Data',cx[0]],['Descrição',cx[1]],['Parcela',cx[2]]].forEach(([s,x])=>P.t(s,{x,sz:9,b:1}));P.t('Valor',{x:cx[3],al:'r',sz:9,b:1});P.y+=7;
+  if(!its.length){P.t('Nenhuma compra neste mês.',{c:[110,116,124]});P.y+=7}
+  its.forEach(i=>{P.need(8);P.t(i.data?fdate(i.data).slice(0,5):'—',{x:cx[0],sz:9.5});P.t(i.desc+(i.div?` (parte de ${i.div})`:''),{x:cx[1],w:104,sz:9.5});P.t(i.parc+(i.ult?' · última':''),{x:cx[2],sz:9.5});P.t(brlP(i.valor),{x:cx[3],al:'r',sz:9.5});P.y+=2.6;P.line([228,231,235]);P.y+=4.4});
+  P.need(18);P.y+=2;P.box(11,[20,24,32]);P.y+=7.3;P.t(`Total de ${MES[+k.slice(5)-1]}`,{x:P.L+4,sz:11,b:1,c:[255,255,255]});P.t(brlP(tot),{x:P.R-4,al:'r',sz:13,b:1,c:[255,255,255]});P.y+=9;
+  if(k===S.cartao.ref){const pago=its.filter(i=>i.pg).reduce((s,i)=>s+i.valor,0)+(((S.cartao.cred||{})[p])||0);if(pago>0.005){P.t(`Já pago: ${brlP(Math.min(pago,tot))}  ·  Falta: ${brlP(Math.max(0,tot-pago))}`,{sz:10,c:[60,66,76]});P.y+=7}}
+  const sai=its.filter(i=>i.ult||i.parc==='Única');if(its.length){P.t(`${its.length} ${its.length===1?'compra':'compras'} no mês · ${sai.length} ${sai.length===1?'termina':'terminam'} em ${MES[+k.slice(5)-1].toLowerCase()} (${brlP(sai.reduce((s,i)=>s+i.valor,0))})`,{sz:9,c:[110,116,124]});P.y+=10}
+  // prévia do mês seguinte
+  P.need(30);P.line();P.y+=8;P.t(`Prévia de ${kLong(k2)}`,{sz:13,b:1});P.t(brlP(tot2),{al:'r',sz:13,b:1});P.y+=5;P.t('Parcelas que continuam (compras novas ainda não entram)',{sz:8.5,c:[110,116,124]});P.y+=6;
+  if(!nx.length){P.t('Nada previsto para o mês seguinte.',{sz:9.5,c:[110,116,124]});P.y+=6}
+  nx.forEach(i=>{P.need(6);P.t(i.desc+(i.div?` (parte de ${i.div})`:''),{x:P.L+2,w:130,sz:9,c:[60,66,76]});P.t(i.parc,{x:P.L+138,sz:9,c:[60,66,76]});P.t(brlP(i.valor),{x:P.R-2,al:'r',sz:9,c:[60,66,76]});P.y+=5.2});
+  pdfOut(P,`Cartao ${slugP(p)} ${k}.pdf`)}
+$('#bPdfCt').onclick=()=>{if(!need()||!S.cartao)return;loadPdf().catch(()=>{});const C=S.cartao,ns=nomesCt();if(!ns.length)return toast('Ainda não há compras no cartão.');
+  const hk=Object.keys(C.hist||{}).filter(k=>/^\d{4}-\d\d$/.test(k)).sort(),ini=hk[0]&&hk[0]<C.ref?hk[0]:C.ref,ks=[];for(let k=addM(C.ref,6);k>=ini;k=addM(k,-1))ks.push(k);
+  const sel=$('#ctPes').value,ps=sel?(partesC(sel,1)[0]||[sel])[0]:'',pv=ns.find(n=>kNome(n)===kNome(ps))||ns[0],kv=addM(C.ref,ctOff);
+  form('PDF resumido do cartão',[{k:'p',label:'Pessoa',type:'select',value:pv,options:ns.map(n=>[n,n])},{k:'k',label:'Mês do cartão',type:'select',value:kv,options:ks.map(k=>[k,kLong(k)+(k===C.ref?' (atual)':k>C.ref?' (previsão)':'')])}],
+    o=>pdfGo(()=>pdfCartao(o.p,o.k)),{ok:'Gerar PDF',info:'Todas as compras da pessoa no mês escolhido, o total e uma prévia do mês seguinte.'})};
+
+// ---- empréstimos por pessoa ----
+function pdfEmp(p,dev,max){const P=pdfDoc(),es=ativos().filter(e=>kNome(e.quem)===kNome(p)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')),jE=e=>e.mensal===false?0:jur(e),
+    tb=es.reduce((s,e)=>s+(+e.valor||0),0),tj=es.reduce((s,e)=>s+jE(e),0);
+  P.t(`Caixinha ABC - Data ${fdate(today())}`,{sz:11,b:1,c:[60,66,76]});P.y+=10;
+  P.t(`Empréstimos ${p}`,{sz:19,b:1});P.y+=6.5;P.t(`Responsável: Angélica  ·  ${MES[new Date().getMonth()]} atualizado`,{sz:10.5,c:[60,66,76]});P.y+=9;
+  const cx=[P.L+4,P.L+70,P.R-4];P.box(8,[238,241,245]);P.y+=5.4;P.t('Dia',{x:cx[0],sz:9.5,b:1});P.t('Valor',{x:cx[1],al:'r',sz:9.5,b:1});P.t('Juros',{x:cx[2],al:'r',sz:9.5,b:1});P.y+=8;
+  if(!es.length){P.t('Nenhum empréstimo em aberto.',{c:[110,116,124]});P.y+=7}
+  es.forEach(e=>{P.need(8);P.t((e.data||'').slice(8,10)||'—',{x:cx[0],sz:11});P.t(rsP(e.valor),{x:cx[1],al:'r',sz:11});P.t('Juros: '+rsP(jE(e)),{x:cx[2],al:'r',sz:11,b:1});P.y+=2.8;P.line([228,231,235]);P.y+=5});
+  P.need(40);P.y+=3;P.line([20,24,32]);P.y+=7;
+  P.t('Total bruto',{sz:11});P.t(rsP(tb),{al:'r',sz:11,b:1});P.y+=7;P.t('Juros',{sz:11});P.t(rsP(tj),{al:'r',sz:11,b:1});P.y+=5;
+  P.box(12,[20,24,32]);P.y+=8;P.t('Total para quitação',{x:P.L+4,sz:12,b:1,c:[255,255,255]});P.t(rsP(tb+tj),{x:P.R-4,al:'r',sz:14,b:1,c:[255,255,255]});P.y+=14;
+  if(dev||max){P.need(14);const s=(dev?`Para devolução dia ${fdate(dev)} - Fechamento da Caixinha ABC`:'Fechamento da Caixinha ABC')+(max?` (Máximo de saldo devedor ${rsP(max)})`:'');P.d.setFont('helvetica','normal');P.d.setFontSize(10.5);P.d.setTextColor(60,66,76);P.d.splitTextToSize(pdfTxt(s),P.W).forEach(l=>{P.d.text(l,P.L,P.y);P.y+=5.5})}
+  pdfOut(P,`Emprestimos ${slugP(p)} ${today()}.pdf`)}
+$('#bPdfEmp').onclick=()=>{if(!need())return;loadPdf().catch(()=>{});const m=new Map();ativos().forEach(e=>{const k=kNome(e.quem);if(k&&!m.has(k))m.set(k,e.quem)});const ns=[...m.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));if(!ns.length)return toast('Nenhum empréstimo em aberto.');
+  let mem={};try{mem=JSON.parse(localStorage.getItem('fpsa_pdfEmp')||'{}')}catch{}
+  const vDev=p=>{const vs=ativos().filter(e=>kNome(e.quem)===kNome(p)&&e.venc).map(e=>e.venc).sort();return vs[0]||''};
+  form('PDF resumido de empréstimos',[{k:'p',label:'Pessoa',type:'select',value:mem.p&&ns.includes(mem.p)?mem.p:ns[0],options:ns.map(n=>[n,n])},{k:'dev',label:'Data para devolução (opcional · vazio usa a data de devolução cadastrada)',type:'date',value:''},{k:'max',label:'Máximo de saldo devedor (opcional)',type:'money',value:mem.max??5000}],
+    o=>{try{localStorage.setItem('fpsa_pdfEmp',JSON.stringify({p:o.p,max:o.max||''}))}catch{}pdfGo(()=>pdfEmp(o.p,o.dev||vDev(o.p),o.max))},{ok:'Gerar PDF',info:'Lista os empréstimos em aberto da pessoa (dia, valor e juros do mês), o total bruto, os juros e o total para quitação. Responsável: Angélica.'})};
 function prepM(kk){const m=mesBox(kk,true);if(!m.edit&&m.patrick!=null&&!(m.ded&&m.ded.length)){if(!(+m.total))m.total=m.patrick;const o=r2(m.total-m.patrick);m.ded=o?[{id:uid(),n:'Outros',v:o,obs:''}]:[]}m.edit=true;return m}
 function ctSet(kk,t,id,raw){mutate(`Cartão ${kLabel(kk)}: ${({total:'Total',max:'Máximo de gasto'})[t]||'linha'} alterado`,s=>{const m=prepM(kk);
   const val=num(raw),it=id?[...(m.ded||[]),...(m.contas||[])].find(x=>x.id===id):null;
