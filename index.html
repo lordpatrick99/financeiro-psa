@@ -965,7 +965,7 @@ function pdfDoc(){const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'})
     line(c=[200,204,210]){d.setDrawColor(...c);d.setLineWidth(.3);d.line(L,y,R,y)},
     box(h,c){d.setFillColor(...c);d.roundedRect(L,y,W,h,2,2,'F')}};
   return P}
-function pdfOut(P,nome){const d=P.d,n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(140,144,150);d.text(pdfTxt(`Gerado em ${fdate(today())} · Financeiro PSA`),P.L,290);if(n>1)d.text(`${i}/${n}`,P.R,290,{align:'right'})}
+function pdfOut(P,nome){const d=P.d,n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(140,144,150);if(n>1)d.text(`${i}/${n}`,P.R,290,{align:'right'})}
   const blob=d.output('blob'),file=new File([blob],nome,{type:'application/pdf'});
   const baixar=()=>{d.save(nome);toast('PDF gerado: '+nome)};
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:nome}).catch(e=>{if(e&&e.name!=='AbortError')baixar()});else baixar()}
@@ -975,9 +975,9 @@ function pdfGo(fn){loadPdf().then(fn).catch(e=>toast('Não consegui gerar o PDF:
 function itensCtMes(k){const C=S.cartao;if(k>=C.ref)return itensMes(k).map(i=>({pessoa:i.pessoa,valor:+i.valor||0,desc:i.desc,parc:i.pn>1?i.pAt+'/'+i.pn:'Única',ult:i.pn>1&&i.pAt>=i.pn,data:i.data||'',pg:!!i.pg}));
   return((C.hist||{})[k]||[]).map(h=>{const m=/^(\d+)\/(\d+)$/.exec(h[3]||'');return{pessoa:h[0],valor:+h[1]||0,desc:h[2],parc:h[3]||'Única',ult:m?+m[1]>=+m[2]:false,data:h[4]||'',pg:false}})}
 function itensCtPes(k,p){const r=[];itensCtMes(k).forEach(i=>{partesC(i.pessoa,i.valor).forEach(([n,v])=>{if(kNome(n)===kNome(p))r.push({...i,valor:r2(v),div:partesC(i.pessoa,1).length>1?i.pessoa:''})})});return r.sort((a,b)=>(a.data||'').localeCompare(b.data||''))}
-function nomesCt(){const s=new Map(),add=raw=>partesC(raw,1).forEach(([n])=>{if(n&&!s.has(kNome(n)))s.set(kNome(n),n)});S.cartao.itens.forEach(i=>add(i.pessoa));Object.values(S.cartao.hist||{}).forEach(a=>(a||[]).forEach(h=>add(h[0])));return[...s.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
+function nomesCt(){const s=new Map(),add=raw=>partesC(raw,1).forEach(([n])=>{if(n&&!s.has(kNome(n)))s.set(kNome(n),n)});S.cartao.itens.forEach(i=>add(i.pessoa));return[...s.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
 function pdfCartao(p,k){const P=pdfDoc(),d=P.d,its=itensCtPes(k,p),k2=addM(k,1),nx=itensCtPes(k2,p),tot=its.reduce((s,i)=>s+i.valor,0),tot2=nx.reduce((s,i)=>s+i.valor,0);
-  P.t('Resumo do cartão',{sz:9,c:[110,116,124]});P.y+=7;P.t(p,{sz:20,b:1});P.y+=8;P.t(`Fatura de ${kLong(k)}${k>=curK()&&k>S.cartao.ref?' (previsão)':''}`,{sz:12});P.y+=8;
+  P.t('Resumo do Cartão Santander',{sz:10.5,b:1,c:[90,96,104]});P.y+=7.5;P.t(p,{sz:20,b:1});P.y+=8;P.t(`Fatura de ${kLong(k)}${k>=curK()&&k>S.cartao.ref?' (previsão)':''}`,{sz:12});P.y+=8;
   // tabela do mês
   const cx=[P.L+2,P.L+20,P.L+128,P.R-2];
   P.box(8,[238,241,245]);P.y+=5.4;[['Data',cx[0]],['Descrição',cx[1]],['Parcela',cx[2]]].forEach(([s,x])=>P.t(s,{x,sz:9,b:1}));P.t('Valor',{x:cx[3],al:'r',sz:9,b:1});P.y+=7;
@@ -998,7 +998,7 @@ $('#bPdfCt').onclick=()=>{if(!need()||!S.cartao)return;loadPdf().catch(()=>{});c
     o=>pdfGo(()=>pdfCartao(o.p,o.k)),{ok:'Gerar PDF',info:'Todas as compras da pessoa no mês escolhido, o total e uma prévia do mês seguinte.'})};
 
 // ---- empréstimos por pessoa ----
-function pdfEmp(p,dev,max){const P=pdfDoc(),es=ativos().filter(e=>kNome(e.quem)===kNome(p)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')),jE=e=>e.mensal===false?0:jur(e),
+function pdfEmp(p){const P=pdfDoc(),es=ativos().filter(e=>kNome(e.quem)===kNome(p)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')),jE=e=>e.mensal===false?0:jur(e),
     tb=es.reduce((s,e)=>s+(+e.valor||0),0),tj=es.reduce((s,e)=>s+jE(e),0);
   P.t(`Caixinha ABC - Data ${fdate(today())}`,{sz:11,b:1,c:[60,66,76]});P.y+=10;
   P.t(`Empréstimos ${p}`,{sz:19,b:1});P.y+=6.5;P.t(`Responsável: Angélica  ·  ${MES[new Date().getMonth()]} atualizado`,{sz:10.5,c:[60,66,76]});P.y+=9;
@@ -1008,13 +1008,11 @@ function pdfEmp(p,dev,max){const P=pdfDoc(),es=ativos().filter(e=>kNome(e.quem)=
   P.need(40);P.y+=3;P.line([20,24,32]);P.y+=7;
   P.t('Total bruto',{sz:11});P.t(rsP(tb),{al:'r',sz:11,b:1});P.y+=7;P.t('Juros',{sz:11});P.t(rsP(tj),{al:'r',sz:11,b:1});P.y+=5;
   P.box(12,[20,24,32]);P.y+=8;P.t('Total para quitação',{x:P.L+4,sz:12,b:1,c:[255,255,255]});P.t(rsP(tb+tj),{x:P.R-4,al:'r',sz:14,b:1,c:[255,255,255]});P.y+=14;
-  if(dev||max){P.need(14);const s=(dev?`Para devolução dia ${fdate(dev)} - Fechamento da Caixinha ABC`:'Fechamento da Caixinha ABC')+(max?` (Máximo de saldo devedor ${rsP(max)})`:'');P.d.setFont('helvetica','normal');P.d.setFontSize(10.5);P.d.setTextColor(60,66,76);P.d.splitTextToSize(pdfTxt(s),P.W).forEach(l=>{P.d.text(l,P.L,P.y);P.y+=5.5})}
   pdfOut(P,`Emprestimos ${slugP(p)} ${today()}.pdf`)}
 $('#bPdfEmp').onclick=()=>{if(!need())return;loadPdf().catch(()=>{});const m=new Map();ativos().forEach(e=>{const k=kNome(e.quem);if(k&&!m.has(k))m.set(k,e.quem)});const ns=[...m.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));if(!ns.length)return toast('Nenhum empréstimo em aberto.');
-  let mem={};try{mem=JSON.parse(localStorage.getItem('fpsa_pdfEmp')||'{}')}catch{}
-  const vDev=p=>{const vs=ativos().filter(e=>kNome(e.quem)===kNome(p)&&e.venc).map(e=>e.venc).sort();return vs[0]||''};
-  form('PDF resumido de empréstimos',[{k:'p',label:'Pessoa',type:'select',value:mem.p&&ns.includes(mem.p)?mem.p:ns[0],options:ns.map(n=>[n,n])},{k:'dev',label:'Data para devolução (opcional · vazio usa a data de devolução cadastrada)',type:'date',value:''},{k:'max',label:'Máximo de saldo devedor (opcional)',type:'money',value:mem.max??5000}],
-    o=>{try{localStorage.setItem('fpsa_pdfEmp',JSON.stringify({p:o.p,max:o.max||''}))}catch{}pdfGo(()=>pdfEmp(o.p,o.dev||vDev(o.p),o.max))},{ok:'Gerar PDF',info:'Lista os empréstimos em aberto da pessoa (dia, valor e juros do mês), o total bruto, os juros e o total para quitação. Responsável: Angélica.'})};
+  let mem='';try{mem=localStorage.getItem('fpsa_pdfEmpP')||''}catch{}
+  form('PDF resumido de empréstimos',[{k:'p',label:'Pessoa',type:'select',value:ns.includes(mem)?mem:ns[0],options:ns.map(n=>[n,n])}],
+    o=>{try{localStorage.setItem('fpsa_pdfEmpP',o.p)}catch{}pdfGo(()=>pdfEmp(o.p))},{ok:'Gerar PDF',info:'Lista os empréstimos em aberto da pessoa (dia, valor e juros do mês), o total bruto, os juros e o total para quitação. Responsável: Angélica.'})};
 function prepM(kk){const m=mesBox(kk,true);if(!m.edit&&m.patrick!=null&&!(m.ded&&m.ded.length)){if(!(+m.total))m.total=m.patrick;const o=r2(m.total-m.patrick);m.ded=o?[{id:uid(),n:'Outros',v:o,obs:''}]:[]}m.edit=true;return m}
 function ctSet(kk,t,id,raw){mutate(`Cartão ${kLabel(kk)}: ${({total:'Total',max:'Máximo de gasto'})[t]||'linha'} alterado`,s=>{const m=prepM(kk);
   const val=num(raw),it=id?[...(m.ded||[]),...(m.contas||[])].find(x=>x.id===id):null;
