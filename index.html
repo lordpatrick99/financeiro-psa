@@ -622,26 +622,27 @@ function rkData(){if(rkVer===S&&rkVerT===S.atualizado&&rkCache)return rkCache;
 /* juros pagos e lucro de um empréstimo desde a data de saída.
    Juros com id do empréstimo (recebimentos) contam direto. Juros do histórico só têm o nome da pessoa:
    cada pagamento é dividido entre os empréstimos dela que já tinham saído naquela data, proporcional ao valor.
-   Lucro = o que voltou (juros + principal devolvido) acima do valor emprestado. */
+   Lucro = todos os juros recebidos desde a saída; % = lucro sobre o valor emprestado. */
 function empResumo(E){const kn=kNome(nomeJ(E.quem)),irm=S.emprestimos.filter(e=>kNome(nomeJ(e.quem))===kn),lim=today();
   const vivo=(e,d)=>(e.data||'')<=d&&!(e.encerrado&&e.em&&e.em<d);let j=0,n=0;
   S.recebimentos.forEach(r=>{if(r.id===E.id){j+=+r.valor||0;n++}});
   const rows=[];S.lanc.forEach(l=>{if(l.cat!=='Juros de empréstimo'||l.tipo!=='r'||kNome(nomeJ(l.desc))!==kn)return;
     if(l.h)rows.push([l.data,+l.valor||0]);else Object.entries(l.pagos||{}).forEach(([k,v])=>rows.push([k+'-'+pad(Math.min(+l.dia||+l.data.slice(8,10)||1,28)),+v||0]))});
   rows.forEach(([d,v])=>{if(!d||d>lim||!vivo(E,d))return;const tot=irm.filter(e=>vivo(e,d)).reduce((a,e)=>a+(+e.valor||0),0)||1;j+=v*(+E.valor||0)/tot;n++});
-  j=Math.round(j*100)/100;const dev=E.encerrado?Math.min(+E.recebido||0,+E.valor||0):0,volta=j+dev,luc=Math.max(0,Math.round((volta-E.valor)*100)/100),falta=Math.max(0,Math.round((E.valor-volta)*100)/100);
-  return{j,n,luc,falta,dev,div:irm.filter(e=>e!==E&&!e.encerrado).length}}
-function empTopo(E){if(!E)return'';const r=empResumo(E),pc=E.valor?Math.min(100,(r.j+r.dev)/E.valor*100):0;
+  j=Math.round(j*100)/100;const dev=E.encerrado?Math.min(+E.recebido||0,+E.valor||0):0,luc=j,pct=E.valor?j/E.valor*100:0,falta=0;
+  return{j,n,luc,pct,falta,dev,div:irm.filter(e=>e!==E&&!e.encerrado).length}}
+const fpct=v=>(Math.round(v*10)/10).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+function empTopo(E){if(!E)return'';const r=empResumo(E),pc=Math.min(100,r.pct);
   return`<div class="st5" style="grid-template-columns:1fr 1fr;margin:4px 0 12px"><div><span>Juros já pagos</span><b class="pos">${brl(r.j)}</b><small>desde ${fdate(E.data)}${r.n?' · '+r.n+' pagamento'+(r.n===1?'':'s'):''}</small></div>`+
-  `<div style="border-color:${r.luc>0.005?'var(--pos)':'var(--line)'}"><span>Lucro da operação</span><b class="${r.luc>0.005?'pos':''}">${brl(r.luc)}</b><small>${r.luc>0.005?'já recuperou os '+brl(E.valor):'faltam '+brl(r.falta)+' para recuperar'}</small></div></div>`+
+  `<div style="border-color:${r.luc>0.005?'var(--pos)':'var(--line)'}"><span>Lucro da operação</span><b class="${r.luc>0.005?'pos':''}">${brl(r.luc)}</b><small>${fpct(r.pct)} sobre ${brl(E.valor)} emprestado</small></div></div>`+
   `<div style="height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:-4px 0 6px"><div style="height:100%;width:${pc.toFixed(1)}%;background:var(--pos)"></div></div>`+
-  `<p class="note" style="max-width:none;margin:0 0 10px">${brl(E.valor)} emprestado · ${pc>=100?'100':pc.toFixed(0)}% já voltou em juros${r.dev?' e devolução':''}. Lucro só conta depois que o valor emprestado volta.${r.div?' '+esc(E.quem)+' tem outros empréstimos: os juros antigos foram divididos entre eles pelo valor.':''}</p>`}
+  `<p class="note" style="max-width:none;margin:0 0 10px">${brl(E.valor)} emprestado · ${fpct(r.pct)} de lucro até agora (juros recebidos ÷ valor que saiu).${r.div?' '+esc(E.quem)+' tem outros empréstimos: os juros antigos foram divididos entre eles pelo valor.':''}</p>`}
 // resumo para um nome (lançamento de juros): 1 empréstimo = quadro completo; vários = soma + linha por empréstimo
 function pesTopo(nome){const kn=kNome(nomeJ(nome)),es=ativos().filter(e=>kNome(nomeJ(e.quem))===kn).sort((a,b)=>(a.data||'').localeCompare(b.data||''));
-  if(!es.length)return'';if(es.length===1)return empTopo(es[0]);const rs=es.map(e=>[e,empResumo(e)]),J=rs.reduce((a,x)=>a+x[1].j,0),Lc=rs.reduce((a,x)=>a+x[1].luc,0),V=es.reduce((a,e)=>a+(+e.valor||0),0);
-  return`<div class="st5" style="grid-template-columns:1fr 1fr;margin:4px 0 8px"><div><span>Juros já pagos</span><b class="pos">${brl(J)}</b><small>${es.length} empréstimos · ${brl(V)}</small></div><div style="border-color:${Lc>0.005?'var(--pos)':'var(--line)'}"><span>Lucro das operações</span><b class="${Lc>0.005?'pos':''}">${brl(Lc)}</b><small>soma do lucro de cada empréstimo</small></div></div>`+
-  rs.map(([e,r])=>`<div class="lr" style="grid-template-columns:minmax(0,1fr) auto;font-size:13px;padding:5px 0"><span>${brl(e.valor)} <small style="display:inline">· saiu ${fdate(e.data)}</small></span><span style="text-align:right">juros ${brl(r.j)} · <b class="${r.luc>0.005?'pos':''}">${r.luc>0.005?'lucro '+brl(r.luc):'falta '+brl(r.falta)}</b></span></div>`).join('')+
-  `<p class="note" style="max-width:none;margin:6px 0 10px">Lucro só conta depois que o valor emprestado volta. Os juros antigos foram divididos entre os empréstimos de ${esc(es[0].quem)} pelo valor.</p>`}
+  if(!es.length)return'';if(es.length===1)return empTopo(es[0]);const rs=es.map(e=>[e,empResumo(e)]),J=rs.reduce((a,x)=>a+x[1].j,0),Lc=J,V=es.reduce((a,e)=>a+(+e.valor||0),0);
+  return`<div class="st5" style="grid-template-columns:1fr 1fr;margin:4px 0 8px"><div><span>Juros já pagos</span><b class="pos">${brl(J)}</b><small>${es.length} empréstimos · ${brl(V)}</small></div><div style="border-color:${Lc>0.005?'var(--pos)':'var(--line)'}"><span>Lucro das operações</span><b class="${Lc>0.005?'pos':''}">${brl(Lc)}</b><small>${fpct(V?Lc/V*100:0)} sobre ${brl(V)} emprestado</small></div></div>`+
+  rs.map(([e,r])=>`<div class="lr" style="grid-template-columns:minmax(0,1fr) auto;font-size:13px;padding:5px 0"><span>${brl(e.valor)} <small style="display:inline">· saiu ${fdate(e.data)}</small></span><span style="text-align:right">juros ${brl(r.j)} · <b class="${r.luc>0.005?'pos':''}">lucro ${fpct(r.pct)}</b></span></div>`).join('')+
+  `<p class="note" style="max-width:none;margin:6px 0 10px">Lucro = juros recebidos desde a saída; % sobre o valor que saiu. Os juros antigos foram divididos entre os empréstimos de ${esc(es[0].quem)} pelo valor.</p>`}
 const somaPor=(R,f)=>{const o={};R.forEach(r=>{if(f(r))o[r.n]=(o[r.n]||0)+r.v});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
 let rkModo='ano',rkAno='',rkMes='',rkSel='',rkTudo=false;
 const pctf=(v,t)=>t?(v/t*100).toLocaleString('pt-BR',{maximumFractionDigits:v/t<0.1?1:0})+'%':'—';
