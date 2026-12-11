@@ -23,7 +23,7 @@ if(nav){
 }
 
 /* ---------- sanfonas de largura total ---------- */
-['#tgHist','#tgHm','#tgRk','#tgRec','#tgGa','#tgUc'].forEach(sel=>{
+['#tgHist','#tgHm','#tgRk','#tgAl','#tgRec','#tgGa','#tgUc'].forEach(sel=>{
   const b=$(sel);if(!b)return;const sec=b.closest('section.card'),sh=b.closest('.sh');if(!sec||!sh||sh.parentElement!==sec)return;
   sec.classList.add('acc');
   const sync=()=>sec.classList.toggle('is-open',b.getAttribute('aria-expanded')==='true');sync();

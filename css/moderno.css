@@ -107,3 +107,23 @@ button.fab{display:none}
 @media (prefers-reduced-motion:reduce){.menu{animation:none}}
 @media(max-width:700px){nav.scroll.ptabs a[href="#nuvem"]:not(.on){display:none}}
 html.nao-conectado .comp,html.nao-conectado .per{display:none}
+
+/* ---------- recibos de aluguel (aba Negócios) ---------- */
+.al-info{display:grid;gap:14px;padding:16px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--bg) 60%,var(--card))}
+.al-q{display:flex;gap:12px;align-items:center}
+.al-q .av{width:40px;height:40px;font-size:14px}
+.al-q b{display:block;font:600 17px Outfit,Inter,sans-serif}
+.al-q small{display:block;color:var(--mute);font-size:13px}
+.al-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.al-kv div{padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.al-kv dt{font-size:12px;color:var(--mute)}
+.al-kv dd{margin:2px 0 0;font:600 17px Outfit,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.al-pr{height:6px;border-radius:99px;background:color-mix(in srgb,var(--mute) 18%,transparent);overflow:hidden}
+.al-pr i{display:block;height:100%;border-radius:inherit;background:var(--acc)}
+.al-h{border-top:1px solid var(--line)}
+.al-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.al-n{font:600 13px Inter,sans-serif;padding:3px 8px;border-radius:8px;background:var(--acc-soft);color:var(--acc-ink);font-variant-numeric:tabular-nums}
+.al-r small{display:block;font-size:12px;color:var(--mute)}
+.al-r .act{display:flex;gap:6px}
+@media(max-width:700px){.al-kv{grid-template-columns:1fr 1fr}.al-kv div:last-child{grid-column:1/-1}.al-r{grid-template-columns:auto minmax(0,1fr) auto}.al-r .act{grid-column:1/-1;justify-content:flex-end}}
+.al-obs{font-style:normal;color:var(--neg);font-weight:600}

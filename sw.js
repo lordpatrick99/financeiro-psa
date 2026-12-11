@@ -1,7 +1,7 @@
 // Guarda a tela do app para abrir rápido e sem internet. Os dados vêm sempre da API (Apps Script).
 // VERSAO é trocada automaticamente na publicação (GitHub Actions) pelo código do commit.
 const VERSAO='__VERSAO__';
-const C='fpsa-'+(VERSAO.startsWith('__')?'v20':VERSAO);
+const C='fpsa-'+(VERSAO.startsWith('__')?'v21':VERSAO);
 const ARQ=['./','index.html','css/app.css','css/moderno.css','js/icones.js','js/app.js','js/ui.js','js/mx.js','js/moderno.js',
   'fonts/inter.woff2','fonts/outfit.woff2','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 
