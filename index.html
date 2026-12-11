@@ -1158,6 +1158,358 @@ if(ONLINE){
 }
 }
 </script>
+<style id="mx-css">
+/* =====================================================================
+   MOTION v17 — camada de transições e acabamento visual
+   Padrões inspirados no catálogo gratuito do transitions.dev (tabs sliding,
+   modal/toast open-close, number pop-in, spinning counter, notification badge,
+   skeleton + shimmer, texts reveal, accordion, tooltip, 3D tilt, error shake,
+   success check, confetti burst, page side-by-side, panel reveal, checkbox check)
+   e no Drift Wall do React Bits (parede de blocos em perspectiva no bloqueio).
+   Tudo em CSS/JS puro, sem bibliotecas; respeita "reduzir movimento".
+   ===================================================================== */
+:root{--e-out:cubic-bezier(.22,1,.36,1);--e-spring:cubic-bezier(.34,1.56,.64,1);--e-io:cubic-bezier(.65,0,.35,1);--shadow:light-dark(rgba(16,24,40,.08),rgba(0,0,0,.5))}
+html{scroll-behavior:smooth}
+::selection{background:color-mix(in srgb,var(--ink) 16%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}
+
+/* ---------- acabamento de layout (mesma paleta) ---------- */
+.hero h1{letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.sh h2{letter-spacing:-.02em}
+section.card{border-radius:18px;box-shadow:0 1px 2px var(--shadow),0 12px 32px -24px var(--shadow);transition:box-shadow .35s var(--e-out),border-color .35s var(--e-out)}
+section.card:hover{box-shadow:0 1px 2px var(--shadow),0 22px 44px -28px var(--shadow)}
+section.card:target{animation:mxPing 1.4s var(--e-out)}
+@keyframes mxPing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ink) 30%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+nav.scroll a{transition:background .25s var(--e-out),color .25s var(--e-out),border-color .25s var(--e-out),transform .2s var(--e-spring)}
+nav.scroll a:hover{background:var(--ink);color:var(--card);border-color:var(--ink)}
+nav.scroll a:active{transform:scale(.95)}
+@media(min-width:701px){nav.scroll{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}}
+button,.btn{transition:transform .18s var(--e-spring),background-color .2s var(--e-out),border-color .2s var(--e-out),color .2s var(--e-out),box-shadow .25s var(--e-out),opacity .2s}
+button:active:not(:disabled),.btn:active{transform:scale(.95)}
+button.pri:hover:not(:disabled){box-shadow:0 6px 18px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+input,select,textarea{transition:border-color .2s var(--e-out),box-shadow .25s var(--e-out),background .2s}
+input:focus,select:focus,textarea:focus{border-color:color-mix(in srgb,var(--ink) 45%,var(--line));box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 8%,transparent)}
+tbody tr{transition:background-color .2s var(--e-out)}
+.kp div,.st5 div,.st3 div{transition:transform .35s var(--e-out),box-shadow .35s var(--e-out),border-color .3s}
+.cal .d{transition:transform .25s var(--e-out),border-color .2s,box-shadow .25s}
+@media(hover:hover){.cal .d:not(.x):hover{transform:translateY(-2px);box-shadow:0 8px 18px -12px var(--shadow)}.mb{transition:transform .35s var(--e-out),box-shadow .35s var(--e-out)}.mb:hover{transform:translateY(-3px);box-shadow:0 16px 30px -22px var(--shadow)}}
+.ev,.li,.lr,.rkr{transition:background-color .2s var(--e-out),transform .2s var(--e-out)}
+
+/* ---------- 3D tilt nos cartões de números ---------- */
+@media(hover:hover) and (pointer:fine){.mx-tilt{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0));will-change:transform}.mx-tilt:hover{--ty:-2px;box-shadow:0 14px 28px -20px var(--shadow)}}
+
+/* ---------- abas e segmentos deslizantes (Tabs sliding) ---------- */
+.mx-sl{position:relative;isolation:isolate}
+.mx-sl>button{position:relative;z-index:1;transition:color .3s var(--e-out),transform .18s var(--e-spring)}
+.seg.mx-sl{background:var(--card)}.seg.mx-sl>button,.seg.mx-sl>button.on{background:transparent}
+.tabs.mx-sl>button.on{background:transparent!important}
+.mx-ind{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:9px;background:var(--bfg);transition:transform .5s var(--e-spring),width .5s var(--e-spring),height .3s var(--e-out),opacity .2s}
+.seg>.mx-ind{background:var(--ink);border-radius:0}
+.mx-ind.mx-0{transition:none}.mx-ind.off{opacity:0}
+@media(max-width:700px){.tabs>.mx-ind{background:var(--ink);border-radius:12px}}
+
+/* ---------- troca de tela (Page side-by-side, via View Transitions) ---------- */
+main.wrap{view-transition-name:mx-view}
+@media(min-width:701px){header.band{view-transition-name:mx-band}}
+.tabs{view-transition-name:mx-tabs}
+::view-transition-group(*){animation-duration:.42s;animation-timing-function:var(--e-out)}
+::view-transition-old(mx-view){animation:mxOutF .24s var(--e-io) both}
+::view-transition-new(mx-view){animation:mxInF .46s var(--e-out) both}
+html[data-mx-dir=b]::view-transition-old(mx-view){animation-name:mxOutB}
+html[data-mx-dir=b]::view-transition-new(mx-view){animation-name:mxInB}
+@keyframes mxOutF{to{opacity:0;transform:translateX(-36px) scale(.985);filter:blur(4px)}}
+@keyframes mxInF{from{opacity:0;transform:translateX(48px) scale(.985);filter:blur(6px)}}
+@keyframes mxOutB{to{opacity:0;transform:translateX(36px) scale(.985);filter:blur(4px)}}
+@keyframes mxInB{from{opacity:0;transform:translateX(-48px) scale(.985);filter:blur(6px)}}
+html.mx-vt main.wrap{animation:none}
+/* fallback sem View Transitions */
+main.wrap.mx-in-f{animation:mxInF .45s var(--e-out) both}main.wrap.mx-in-b{animation:mxInB .45s var(--e-out) both}
+/* tema claro/escuro: revelação circular a partir do botão */
+html.mx-theme *{view-transition-name:none!important}
+html.mx-theme::view-transition-old(root){animation:none}
+html.mx-theme::view-transition-new(root){animation:mxCirc .65s var(--e-io) both}
+@keyframes mxCirc{from{clip-path:circle(0 at var(--mx-x,90%) var(--mx-y,0))}to{clip-path:circle(150vmax at var(--mx-x,90%) var(--mx-y,0))}}
+#bTema.mx-flip{animation:mxFlip .5s var(--e-spring)}@keyframes mxFlip{0%{transform:rotate(-90deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+
+/* ---------- modal (Modal open/close) ---------- */
+.ov{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ov.on{animation:mxFade .28s var(--e-out) both}.ov.on .dlg{animation:mxPop .42s var(--e-spring) both}
+.ov.mx-closing{display:flex;pointer-events:none;animation:mxFadeOut .2s var(--e-io) both}.ov.mx-closing .dlg{animation:mxPopOut .2s var(--e-io) both}
+@keyframes mxFade{from{opacity:0}}@keyframes mxFadeOut{to{opacity:0}}
+@keyframes mxPop{from{opacity:0;transform:translateY(14px) scale(.94);filter:blur(4px)}}
+@keyframes mxPopOut{to{opacity:0;transform:translateY(8px) scale(.96);filter:blur(3px)}}
+.dlg>*{animation:mxRise .45s var(--e-out) both}.dlg>*:nth-child(2){animation-delay:.03s}.dlg>*:nth-child(3){animation-delay:.06s}.dlg>*:nth-child(4){animation-delay:.09s}.dlg>*:nth-child(5){animation-delay:.12s}.dlg>*:nth-child(n+6){animation-delay:.15s}
+.ov.mx-closing .dlg>*{animation:none}
+@media(max-width:700px){.ov.on .dlg{animation:mxSheet .48s var(--e-out) both}.ov.mx-closing .dlg{animation:mxSheetOut .22s var(--e-io) both}
+ .dlg::before{content:'';display:block;width:38px;height:4px;border-radius:9px;background:var(--line);margin:-8px auto 12px;animation:none}}
+@keyframes mxSheet{from{transform:translateY(100%)}}@keyframes mxSheetOut{to{transform:translateY(100%)}}
+@keyframes mxRise{from{opacity:0;transform:translateY(8px)}}
+.dlg .mx-shake,.mx-shake{animation:mxShake .42s var(--e-out)}
+@keyframes mxShake{15%{transform:translateX(-7px)}35%{transform:translateX(6px)}55%{transform:translateX(-4px)}75%{transform:translateX(2px)}}
+
+/* ---------- toast (Toast open/close) ---------- */
+.toast.on{animation:mxToastIn .5s var(--e-spring) both;box-shadow:0 14px 34px -14px rgba(0,0,0,.45)}
+.toast.mx-closing{display:flex;pointer-events:none;animation:mxToastOut .26s var(--e-io) both}
+@keyframes mxToastIn{from{opacity:0;transform:translate(-50%,24px) scale(.9);filter:blur(4px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes mxToastOut{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,16px) scale(.95);filter:blur(3px)}}
+
+/* ---------- números (Number pop-in / subtle change) ---------- */
+.mx-bump{animation:mxBump .6s var(--e-spring)}@keyframes mxBump{0%{transform:translateY(0)}30%{transform:translateY(-3px) scale(1.035)}100%{transform:none}}
+.mx-up{animation:mxUp 1s var(--e-out)}.mx-dn{animation:mxDn 1s var(--e-out)}
+@keyframes mxUp{0%,30%{color:var(--pos)}}@keyframes mxDn{0%,30%{color:var(--neg)}}
+#tabBadge.mx-bump{display:inline-block;animation:mxBadge .55s var(--e-spring)}@keyframes mxBadge{0%{transform:scale(.3)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+/* ---------- carregando (Skeleton loader + Shimmer text) ---------- */
+html.mx-loading #hAport{color:transparent;width:min(300px,80%);border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--bfg) 7%,transparent) 0 40%,color-mix(in srgb,var(--bfg) 15%,transparent) 50%,color-mix(in srgb,var(--bfg) 7%,transparent) 60% 100%) 0 0/250% 100%;animation:mxShim 1.3s linear infinite}
+html.mx-loading .kp:empty{min-height:128px;border-radius:12px;background:inherit}
+html.mx-loading .kp:empty::before,html.mx-loading .kp:empty::after{content:'';border-radius:12px;height:58px;background:linear-gradient(90deg,color-mix(in srgb,var(--bfg) 6%,transparent) 0 40%,color-mix(in srgb,var(--bfg) 13%,transparent) 50%,color-mix(in srgb,var(--bfg) 6%,transparent) 60% 100%) 0 0/250% 100%;animation:mxShim 1.3s linear infinite}
+html.mx-loading #bar:empty{background:linear-gradient(90deg,color-mix(in srgb,var(--bfg) 8%,transparent) 0 40%,color-mix(in srgb,var(--bfg) 16%,transparent) 50%,color-mix(in srgb,var(--bfg) 8%,transparent) 60% 100%) 0 0/250% 100%;animation:mxShim 1.3s linear infinite}
+html.mx-loading #hSub{background:linear-gradient(90deg,var(--mute) 0 40%,var(--ink) 50%,var(--mute) 60% 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:mxShim 1.6s linear infinite}
+@keyframes mxShim{from{background-position:100% 0}to{background-position:-150% 0}}
+
+/* ---------- entrada do cabeçalho (Texts reveal) ---------- */
+html.mx-boot .band .top>*,html.mx-boot .hero>div>*,html.mx-boot .kp>div,html.mx-boot .comp{animation:mxRise .7s var(--e-out) both}
+html.mx-boot .hero>div>*:nth-child(2){animation-delay:.06s}html.mx-boot .hero>div>*:nth-child(3){animation-delay:.12s}html.mx-boot .hero>div>*:nth-child(4){animation-delay:.18s}
+html.mx-boot .kp>div:nth-child(1){animation-delay:.1s}html.mx-boot .kp>div:nth-child(2){animation-delay:.15s}html.mx-boot .kp>div:nth-child(3){animation-delay:.2s}html.mx-boot .kp>div:nth-child(4){animation-delay:.25s}html.mx-boot .kp>div:nth-child(5){animation-delay:.3s}html.mx-boot .kp>div:nth-child(n+6){animation-delay:.35s}
+html.mx-boot .comp{animation-delay:.3s}
+
+/* ---------- cartões entrando na tela (scroll reveal) ---------- */
+section.card.mx-rv{opacity:0;transform:translateY(22px) scale(.99);filter:blur(5px)}
+section.card.mx-rv-in{opacity:1;transform:none;filter:none;transition:opacity .7s var(--e-out),transform .8s var(--e-out),filter .7s var(--e-out)}
+
+/* ---------- gráficos crescendo ---------- */
+.mx-grow .bar>div,.mx-grow .pp .t>div,.mx-grow .hm .t>div,.mx-grow .rkr .t>div,.mx-grow .uso .tr>div,.mx-grow .prog>div,.mx-grow.bar>div{transform-origin:left center;animation:mxGrowX 1s var(--e-out) both}
+.mx-grow .cols .stk,.mx-grow .rkcols .stk{transform-origin:bottom center;animation:mxGrowY .9s var(--e-out) both}
+.mx-grow .pp .r:nth-child(2) .t>div,.mx-grow .hm .r:nth-child(2) .t>div,.mx-grow .rkr:nth-child(2) .t>div,.mx-grow .cols .c:nth-child(2) .stk,.mx-grow .rkcols .c:nth-child(2) .stk,.mx-grow.bar>div:nth-child(2){animation-delay:.05s}
+.mx-grow .pp .r:nth-child(3) .t>div,.mx-grow .hm .r:nth-child(3) .t>div,.mx-grow .rkr:nth-child(3) .t>div,.mx-grow .cols .c:nth-child(3) .stk,.mx-grow .rkcols .c:nth-child(3) .stk,.mx-grow.bar>div:nth-child(3){animation-delay:.1s}
+.mx-grow .pp .r:nth-child(4) .t>div,.mx-grow .hm .r:nth-child(4) .t>div,.mx-grow .rkr:nth-child(4) .t>div,.mx-grow .cols .c:nth-child(4) .stk,.mx-grow .rkcols .c:nth-child(4) .stk,.mx-grow.bar>div:nth-child(4){animation-delay:.15s}
+.mx-grow .pp .r:nth-child(n+5) .t>div,.mx-grow .hm .r:nth-child(n+5) .t>div,.mx-grow .rkr:nth-child(n+5) .t>div,.mx-grow .cols .c:nth-child(n+5) .stk,.mx-grow .rkcols .c:nth-child(n+5) .stk,.mx-grow.bar>div:nth-child(n+5){animation-delay:.2s}
+@keyframes mxGrowX{from{transform:scaleX(0)}}@keyframes mxGrowY{from{transform:scaleY(0)}}
+
+/* ---------- acordeão, detalhes, tooltip ---------- */
+details[open]>*:not(summary){animation:mxDrop .4s var(--e-out) both}
+summary{transition:color .2s}summary:hover{color:var(--ink)}
+@keyframes mxDrop{from{opacity:0;transform:translateY(-6px)}}
+.rktip:not([hidden]){animation:mxTip .18s var(--e-out)}@keyframes mxTip{from{opacity:0;transform:translateY(4px) scale(.96)}}
+
+/* ---------- pago / recebido (Success check + Checkbox check) ---------- */
+.pay.on,.pgb.on{animation:none}
+.pay.mx-ok,.pgb.mx-ok{animation:mxCheck .55s var(--e-spring)}
+@keyframes mxCheck{0%{transform:scale(.6)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+.mx-burst{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60}
+.mx-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%}
+.mx-ring{position:fixed;pointer-events:none;z-index:59;border-radius:50%;border:2px solid var(--s1)}
+
+/* ---------- bloqueio: Drift Wall + desbloqueio (Panel reveal) ---------- */
+.lock{overflow:hidden;isolation:isolate}
+.lock>*:not(.mx-drift){position:relative;z-index:1}
+.mx-drift{position:absolute;inset:-10% -45%;z-index:0;perspective:900px;perspective-origin:50% 0%;pointer-events:none;-webkit-mask:radial-gradient(ellipse 70% 60% at 50% 55%,transparent 18%,#000 62%);mask:radial-gradient(ellipse 70% 60% at 50% 55%,transparent 18%,#000 62%);opacity:.75}
+.mx-drift .pl{position:absolute;left:0;right:0;top:0;transform-style:preserve-3d;transform:rotateX(58deg) translateZ(-120px);transform-origin:50% 0}
+.mx-drift .mv{display:grid;grid-template-columns:repeat(10,1fr);gap:14px;animation:mxDrift 38s linear infinite}
+.mx-drift .t{aspect-ratio:1.45;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font:600 15px Outfit,Inter,sans-serif;color:color-mix(in srgb,var(--ink) 38%,transparent);box-shadow:0 10px 24px -18px var(--shadow)}
+.mx-drift .t.k{background:color-mix(in srgb,var(--ink) 90%,transparent);color:var(--card);border-color:transparent}
+.mx-drift .t.s1{background:color-mix(in srgb,var(--s1) 22%,var(--card))}.mx-drift .t.s4{background:color-mix(in srgb,var(--s4) 22%,var(--card))}
+@keyframes mxDrift{to{transform:translateY(-50%)}}
+html.locked .lock .logo,html.locked .lock p,html.locked .lock .dots{animation:mxRise .7s var(--e-out) both}
+html.locked .pad button{animation:mxRise .6s var(--e-out) both}
+html.locked .pad button:nth-child(3n+2){animation-delay:.04s}html.locked .pad button:nth-child(3n){animation-delay:.08s}
+.pad button{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:color-mix(in srgb,var(--card) 82%,transparent)}
+.dots i{transition:background-color .2s,transform .3s var(--e-spring)}.dots i.on{transform:scale(1.18)}
+.mx-curtain{position:fixed;inset:0;z-index:55;background:var(--bg);pointer-events:none;animation:mxCurtain .75s var(--e-io) forwards}
+@keyframes mxCurtain{0%{clip-path:circle(150vmax at 50% 60%)}100%{clip-path:circle(0 at 50% 60%)}}
+html.mx-unlock body>*:not(.lock):not(.mx-curtain):not(script):not(style){animation:mxUnlock .8s var(--e-out) both}
+@keyframes mxUnlock{from{opacity:0;transform:scale(.97);filter:blur(8px)}}
+
+/* ---------- troca de mês (Text states swap) ---------- */
+.mx-swap-f{animation:mxSwapF .42s var(--e-out) both}.mx-swap-b{animation:mxSwapB .42s var(--e-out) both}
+@keyframes mxSwapF{from{opacity:0;transform:translateX(18px)}}@keyframes mxSwapB{from{opacity:0;transform:translateX(-18px)}}
+.mx-open{animation:mxOpen .5s var(--e-out) both}@keyframes mxOpen{from{opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -20px 0)}}
+.mx-stag>*{animation:mxRise .5s var(--e-out) both}
+#bSync.spin{animation:gira .8s linear infinite}
+
+@media (prefers-reduced-motion:reduce){.mx-drift .mv{animation:none}section.card.mx-rv{opacity:1;transform:none;filter:none}html{scroll-behavior:auto}}
+</style>
+<script id="mx-js">
+(()=>{
+const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const mqRM=matchMedia('(prefers-reduced-motion: reduce)');const RM=()=>mqRM.matches;
+const root=document.documentElement;
+const VT=!!document.startViewTransition;if(VT)root.classList.add('mx-vt');
+const once=(el,c,ms)=>{if(!el||RM())return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);clearTimeout(el['_t'+c]);el['_t'+c]=setTimeout(()=>el.classList.remove(c),ms||700)};
+
+/* ---------- indicador deslizante (abas + segmentos) ---------- */
+function slider(box){
+  if(!box||box._mx)return;box._mx=1;box.classList.add('mx-sl');
+  const ind=document.createElement('i');ind.className='mx-ind mx-0';ind.setAttribute('aria-hidden','true');box.append(ind);
+  let raf=0;
+  const place=()=>{raf=0;if(!ind.isConnected)box.append(ind);
+    const on=[...box.children].find(x=>x.tagName==='BUTTON'&&x.classList.contains('on'));
+    if(!on||!on.offsetWidth){ind.classList.add('off');return}
+    ind.classList.remove('off');
+    ind.style.width=on.offsetWidth+'px';ind.style.height=on.offsetHeight+'px';
+    ind.style.transform=`translate(${on.offsetLeft}px,${on.offsetTop}px)`;
+    if(ind.classList.contains('mx-0'))requestAnimationFrame(()=>requestAnimationFrame(()=>ind.classList.remove('mx-0')));
+  };
+  const q=()=>{if(!raf)raf=requestAnimationFrame(place)};
+  new MutationObserver(q).observe(box,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+  if(window.ResizeObserver)new ResizeObserver(q).observe(box);
+  addEventListener('resize',q);document.fonts&&document.fonts.ready.then(q);q();
+}
+$$('#tabs, .seg').forEach(slider);
+
+/* ---------- troca de tela com direção ---------- */
+const ORD={p:0,n:1,c:2};
+const tabs=$('#tabs'),tabH=tabs&&tabs.onclick;
+if(tabs&&tabH){
+  tabs.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const cur=document.body.dataset.v,nx=b.dataset.v;
+    if(!nx||cur===nx||RM()){tabH.call(tabs,e);return}
+    const dir=(ORD[nx]??0)>(ORD[cur]??0)?'f':'b';root.dataset.mxDir=dir;
+    const after=()=>{const m=$$('main.wrap').find(x=>!x.hidden);growIn(m)};
+    if(VT){const t=document.startViewTransition(()=>{tabH.call(tabs,e)});t.finished.finally(()=>delete root.dataset.mxDir);t.updateCallbackDone.then(after)}
+    else{tabH.call(tabs,e);const m=$$('main.wrap').find(x=>!x.hidden);if(m){m.classList.remove('mx-in-f','mx-in-b');void m.offsetWidth;m.classList.add('mx-in-'+dir);setTimeout(()=>m.classList.remove('mx-in-'+dir),500)}after()}
+    if(innerWidth<=700)scrollTo({top:0,behavior:'instant'});
+  };
+}
+
+/* ---------- tema com revelação circular ---------- */
+const tb=$('#bTema'),temaH=tb&&tb.onclick;
+if(tb&&temaH){
+  tb.onclick=e=>{
+    const r=tb.getBoundingClientRect();root.style.setProperty('--mx-x',(r.left+r.width/2)+'px');root.style.setProperty('--mx-y',(r.top+r.height/2)+'px');
+    if(VT&&!RM()){root.classList.add('mx-theme');const t=document.startViewTransition(()=>temaH.call(tb,e));t.finished.finally(()=>root.classList.remove('mx-theme'))}
+    else temaH.call(tb,e);
+    once(tb,'mx-flip',520);
+  };
+}
+
+/* ---------- saída animada para modal e toast ---------- */
+function exitAnim(el,ms){
+  if(!el)return;const cl=el.classList,add=cl.add.bind(cl),rem=cl.remove.bind(cl);let t=0;
+  cl.add=(...a)=>{if(a.includes('on')&&t){clearTimeout(t);t=0;rem('mx-closing')}return add(...a)};
+  cl.remove=(...a)=>{
+    if(a.includes('on')&&cl.contains('on')&&!RM()){
+      const rest=a.filter(x=>x!=='on');if(rest.length)rem(...rest);
+      rem('on');add('mx-closing');clearTimeout(t);t=setTimeout(()=>{rem('mx-closing');t=0},ms);return}
+    return rem(...a)};
+}
+exitAnim($('#ov'),220);exitAnim($('#toast'),270);
+
+/* campo inválido no formulário: tremida */
+const dlg=$('#dlg');
+if(dlg)dlg.addEventListener('invalid',e=>{const f=e.target.closest('label,.fl')||e.target;once(f,'mx-shake',450)},true);
+
+/* ---------- números que contam (Spinning counter / Number pop-in) ---------- */
+const BRL=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const parse=t=>{t=(t||'').trim();if(!/^-?\s?R\$\s?-?[\d.]+,\d{2}$/.test(t.replace(/ /g,' ')))return null;const n=+t.replace(/[^\d,-]/g,'').replace(',','.');return isNaN(n)?null:n};
+const last=new Map();
+function keyOf(el){if(el.id)return el.id;const box=el.closest('.kp,.st5,.st3,#rkKpi,#ucKpi');if(!box)return null;const card=el.closest('.kp>div,.st5>div,.st3>div');const lab=card&&card.querySelector('span');return (box.id||box.className)+'|'+(lab?lab.textContent.trim():[...box.children].indexOf(card))}
+function tween(el,from,to){
+  const k=keyOf(el);const dur=Math.min(1100,500+Math.log10(Math.abs(to-from)+1)*90);const t0=performance.now();
+  cancelAnimationFrame(el._mxR);
+  const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(2,-10*p),v=p>=1?to:from+(to-from)*e;
+    const s=BRL(v);el._mxW=s;el.textContent=s;if(p<1)el._mxR=requestAnimationFrame(step)};
+  el._mxR=requestAnimationFrame(step);
+}
+function seeNum(el){
+  const t=el.textContent;if(el._mxW===t)return;const n=parse(t);const k=keyOf(el);if(n===null||!k)return;
+  const prev=last.get(k);last.set(k,n);
+  if(RM()||document.hidden)return;
+  if(prev===undefined){if(booting&&Math.abs(n)>0)tween(el,0,n);return}
+  if(Math.abs(prev-n)<0.005)return;
+  tween(el,prev,n);once(el,'mx-bump',650);once(el,n>prev?'mx-up':'mx-dn',1000);
+}
+const NUMSEL='#hAport,.kp b,.st5 b,.st3 b';
+const numObs=new MutationObserver(ms=>{const set=new Set();ms.forEach(m=>{const t=m.target.nodeType===3?m.target.parentElement:m.target;if(!t)return;if(t.matches&&t.matches(NUMSEL))set.add(t);m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches(NUMSEL))set.add(n);n.querySelectorAll&&n.querySelectorAll(NUMSEL).forEach(x=>set.add(x))})});set.forEach(seeNum)});
+['#hAport','#kp','#nStats','#rkKpi','#ucKpi'].forEach(s=>{const el=$(s);if(el)numObs.observe(el,{childList:true,subtree:true,characterData:true})});
+
+/* badge das abas */
+const badge=$('#tabBadge');let bPrev=badge?badge.textContent:'';
+if(badge)new MutationObserver(()=>{const t=badge.textContent;if(t&&t!==bPrev)once(badge,'mx-bump',600);bPrev=t}).observe(badge,{childList:true,characterData:true,subtree:true});
+
+/* ---------- carregando → carregado ---------- */
+let booting=true;
+const hA=$('#hAport'),hS=$('#hSub');
+const loaded=()=>hA&&hA.textContent.trim()!=='—'||hS&&!/^Carregando/.test(hS.textContent);
+if(!loaded()){root.classList.add('mx-loading');
+  const lo=new MutationObserver(()=>{if(loaded()){lo.disconnect();root.classList.remove('mx-loading');bootIn()}});
+  [hA,hS].forEach(x=>x&&lo.observe(x,{childList:true,characterData:true,subtree:true}));
+  setTimeout(()=>{if(root.classList.contains('mx-loading')){root.classList.remove('mx-loading');bootIn()}},15000);
+}else bootIn();
+function bootIn(){if(RM()){booting=false;return}root.classList.add('mx-boot');growIn($('header.band'));setTimeout(()=>{root.classList.remove('mx-boot');booting=false},1400)}
+
+/* ---------- gráficos crescendo ---------- */
+function growIn(el){if(!el||RM())return;once(el,'mx-grow',1500)}
+
+/* ---------- cartões entrando (scroll reveal com escalonamento) ---------- */
+if('IntersectionObserver' in window&&!RM()){
+  const io=new IntersectionObserver(es=>{let i=0;es.forEach(e=>{if(!e.isIntersecting)return;const c=e.target;io.unobserve(c);
+    const d=Math.min(i++,4)*70;setTimeout(()=>{c.classList.add('mx-rv-in');c.classList.remove('mx-rv');growIn(c);setTimeout(()=>c.classList.remove('mx-rv-in'),900)},d)})},{rootMargin:'0px 0px -6% 0px',threshold:.04});
+  $$('section.card').forEach(c=>{c.classList.add('mx-rv');io.observe(c)});
+}
+
+/* ---------- acordeões: abrir com animação ---------- */
+const OPEN=['#histBox','#hmBox','#rkBox','#recList','#ucBox'];
+const accObs=new MutationObserver(ms=>ms.forEach(m=>{const el=m.target;if(m.oldValue!==null&&!el.hidden){once(el,'mx-open',520);growIn(el)}}));
+OPEN.forEach(s=>{const el=$(s);if(el)accObs.observe(el,{attributes:true,attributeFilter:['hidden'],attributeOldValue:true})});
+const calx=$('#calx');
+if(calx)new MutationObserver(ms=>ms.forEach(m=>{if(/closed/.test(m.oldValue||'')&&!calx.classList.contains('closed'))once(calx.querySelector('.calwrap'),'mx-open',520)})).observe(calx,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
+
+/* ---------- troca de mês com direção ---------- */
+function nav(btn,dir,targets){const b=$(btn);if(!b)return;b.addEventListener('click',()=>{if(RM())return;const d=typeof dir==='function'?dir():dir;requestAnimationFrame(()=>targets.forEach(s=>{const el=$(s);if(el){once(el,'mx-swap-'+d,450);growIn(el)}}))})}
+nav('#cPrev','b',['#cMes','#cal','#cList','#nStats']);nav('#cNext','f',['#cMes','#cal','#cList','#nStats']);nav('#cHoje','f',['#cMes','#cal','#cList']);
+nav('#mbPrev','b',['#mbox']);nav('#mbNext','f',['#mbox']);nav('#mbHoje','f',['#mbox']);
+nav('#rkPrev','b',['#rkKpi','#rkBars','#rkCols']);nav('#rkNext','f',['#rkKpi','#rkBars','#rkCols']);
+
+/* ---------- pago / recebido: check + confete ---------- */
+const CORES=['var(--s1)','var(--s4)','var(--pos)','var(--ink)','var(--s2)'];
+function burst(x,y){
+  if(RM())return;const w=document.createElement('div');w.className='mx-burst';w.style.transform=`translate(${x}px,${y}px)`;document.body.append(w);
+  const ring=document.createElement('div');ring.className='mx-ring';Object.assign(ring.style,{left:x-14+'px',top:y-14+'px',width:'28px',height:'28px'});document.body.append(ring);
+  ring.animate([{transform:'scale(.6)',opacity:.9},{transform:'scale(2.1)',opacity:0}],{duration:600,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>ring.remove();
+  for(let i=0;i<14;i++){const p=document.createElement('i');p.style.background=CORES[i%CORES.length];if(i%3===0){p.style.borderRadius='2px';p.style.width='7px';p.style.height='3px'}w.append(p);
+    const a=(i/14)*Math.PI*2+Math.random()*.4,r=26+Math.random()*30;
+    p.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r+10}px) rotate(${Math.random()*360}deg) scale(.4)`,opacity:0}],{duration:650+Math.random()*250,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'})}
+  setTimeout(()=>w.remove(),1000);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.pay,.pgb');if(!b)return;
+  const was=b.classList.contains('on'),r=b.getBoundingClientRect(),id=b.dataset.id||b.dataset.p,a=b.dataset.a;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const sel=`[data-a="${a}"]${b.dataset.id?`[data-id="${CSS.escape(b.dataset.id)}"]`:b.dataset.p?`[data-p="${CSS.escape(b.dataset.p)}"]`:''}`;
+    const nb=(b.isConnected?b:document.querySelector(sel))||document.querySelector(`.pay.on[data-id="${CSS.escape(id||'')}"]`);
+    const on=nb?nb.classList.contains('on'):!was;
+    if(!was&&on){burst(r.left+r.width/2,r.top+r.height/2);once(nb,'mx-ok',600)}
+    else if(!was&&$('#ov').classList.contains('on'))pend={sel:b.dataset.id?`.pay[data-id="${CSS.escape(b.dataset.id)}"],.pgb[data-id="${CSS.escape(b.dataset.id)}"]`:sel,until:Date.now()+60000};
+  }));
+},true);
+/* pagamento confirmado por formulário (ex.: Receber juros) */
+let pend=null;
+if(dlg)dlg.addEventListener('submit',()=>{const p=pend;pend=null;if(!p||Date.now()>p.until)return;
+  setTimeout(()=>{const nb=document.querySelector(p.sel);if(nb&&nb.classList.contains('on')){const r=nb.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);once(nb,'mx-ok',600)}},60)});
+
+/* ---------- 3D tilt nos cartões de números ---------- */
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+  document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.kp>div,.st5>div');
+    if(!c||RM())return;c.classList.add('mx-tilt');const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    c.style.setProperty('--ry',(x*7).toFixed(2)+'deg');c.style.setProperty('--rx',(-y*7).toFixed(2)+'deg')},{passive:true});
+  document.addEventListener('pointerout',e=>{const c=e.target.closest&&e.target.closest('.mx-tilt');if(c&&!c.contains(e.relatedTarget)){c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')}},{passive:true});
+}
+
+/* ---------- bloqueio: Drift Wall + cortina ao desbloquear ---------- */
+const lock=$('#lock');
+if(lock&&!lock.querySelector('.mx-drift')){
+  let h='';
+  for(let r=0;r<2;r++)for(let i=0;i<10*9;i++){const k=(i*7+3)%11===0,c=(i*5)%13===0?'s1':(i*3)%17===0?'s4':'';h+=`<div class="t ${k?'k':''} ${c}"></div>`}
+  const d=document.createElement('div');d.className='mx-drift';d.setAttribute('aria-hidden','true');d.innerHTML=`<div class="pl"><div class="mv">${h}</div></div>`;lock.prepend(d);
+}
+new MutationObserver(ms=>ms.forEach(m=>{const was=/\blocked\b/.test(m.oldValue||''),is=root.classList.contains('locked');
+  if(was&&!is&&!RM()){const c=document.createElement('div');c.className='mx-curtain';document.body.append(c);setTimeout(()=>c.remove(),800);once(root,'mx-unlock',850);setTimeout(()=>growIn($('header.band')),200)}
+})).observe(root,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
+})();
+</script>
+
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
