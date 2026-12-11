@@ -1,0 +1,109 @@
+/* =====================================================================
+   v20 · camada "moderno"
+   Cor de destaque azul, ícones SVG, gráfico do saldo no topo,
+   cabeçalho enxuto no celular (menu ⋯), botão + flutuante,
+   sub-abas em chips e estados vazios.
+   ===================================================================== */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/inter.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Outfit;font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/outfit.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{--acc:light-dark(#2457e6,#3f6ff0);--onacc:#fff;--acc-soft:color-mix(in srgb,var(--acc) 12%,transparent);--acc-ink:light-dark(#1d47c0,#8fb0ff)}
+
+/* ---------- ícones ---------- */
+.ico{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle}
+button:has(>.ico),.btn:has(>.ico){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.sm .ico{width:16px;height:16px}
+#bBusca,#bSync,#bTema,#bMais{display:inline-grid;place-items:center}
+#bSync.spin{animation:none}#bSync.spin .ico{animation:gira .8s linear infinite}
+#bHelp .ico{width:18px;height:18px}
+
+/* ---------- cor de destaque ---------- */
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+#tabs>.mx-ind{background:var(--acc)}
+.tabs button.on{background:var(--acc);color:var(--onacc)}
+#tabs.mx-sl>button.on{background:transparent;color:var(--onacc)}
+nav.scroll.ptabs a.on{color:var(--acc-ink);border-bottom-color:var(--acc)}
+.per button.on{color:var(--acc-ink);background:var(--acc-soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline-color:var(--acc)}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+
+/* ---------- topo: rótulo, variação e gráfico do saldo ---------- */
+.hero .hlbl{margin:0;font-size:14px;font-weight:500;color:var(--mute);letter-spacing:.01em}
+.hdelta{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px 4px 8px;border-radius:99px;font-size:13px;font-weight:600;line-height:1.4;background:color-mix(in srgb,var(--mute) 12%,transparent);color:var(--mute)}
+.hdelta:empty{display:none}
+.hdelta .ico{width:14px;height:14px;stroke-width:2.5}
+.hdelta span{font-weight:500;opacity:.85}
+.hdelta.up{background:color-mix(in srgb,var(--pos) 13%,transparent);color:var(--pos)}
+.hdelta.down{background:color-mix(in srgb,var(--neg) 12%,transparent);color:var(--neg)}
+.hero #hSub{margin-top:10px}
+.hchart{position:relative;height:96px;margin-top:14px;color:var(--pos)}
+.hchart:empty{display:none}
+.hchart.down{color:var(--neg)}.hchart.flat{color:var(--mute)}
+.hchart svg{display:block;width:100%;height:100%;overflow:visible}
+.hchart .hdot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 22%,transparent)}
+html.mx-boot .hchart .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:hDraw 1.1s var(--e-out,ease-out) .25s forwards}
+@keyframes hDraw{to{stroke-dashoffset:0}}
+html.mx-loading .hchart{display:block;border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--bfg) 6%,transparent) 0 40%,color-mix(in srgb,var(--bfg) 13%,transparent) 50%,color-mix(in srgb,var(--bfg) 6%,transparent) 60% 100%) 0 0/250% 100%;animation:mxShim 1.3s linear infinite}
+
+/* ---------- estado "não conectado" ---------- */
+.vazio{display:flex;gap:14px;align-items:flex-start;margin-top:16px;padding:16px;border:1px dashed var(--line);border-radius:14px;background:var(--card);max-width:520px}
+.vazio .ico{width:28px;height:28px;color:var(--acc);margin-top:2px}
+.vazio b{display:block;font:600 16px Outfit,Inter,sans-serif}
+.vazio p{margin:4px 0 10px!important;font-size:14px!important;color:var(--mute)!important}
+html.nao-conectado #hAport,html.nao-conectado #hSub,html.nao-conectado .hero .hlbl{display:none}
+
+/* ---------- listas e tabelas vazias ---------- */
+td.empty,p.empty{text-align:center;color:var(--mute);padding:26px 10px!important}
+td.empty::before,p.empty::before{content:'';display:block;width:30px;height:30px;margin:0 auto 8px;background:currentColor;opacity:.45;-webkit-mask:var(--ic-inbox) center/contain no-repeat;mask:var(--ic-inbox) center/contain no-repeat}
+:root{--ic-inbox:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-6l-2 3h-4l-2-3H2'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E")}
+
+/* ---------- menu ⋯ (celular) ---------- */
+#bMais{display:none}
+.menu{position:fixed;z-index:30;min-width:230px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -12px rgba(0,0,0,.28);transform-origin:top right;animation:menuIn .16s ease-out}
+.menu[hidden]{display:none}
+.menu button{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:10px;border:0;background:transparent;min-height:44px;padding:0 12px;border-radius:10px;font-weight:500;text-align:left}
+.menu button:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.menu .st-l{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--mute)}
+.menu .st-l i{width:8px;height:8px;border-radius:50%;background:#999;flex:none}
+.menu .st-l.ok i{background:#0a9a4b}.menu .st-l.busy i{background:#f2a600}.menu .st-l.err i{background:#d02f2f}
+@keyframes menuIn{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ---------- botão + flutuante (celular) ---------- */
+button.fab{display:none}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.acts button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:84px;padding:12px;border-radius:14px;text-align:left;font-weight:600}
+.acts button .ico{width:22px;height:22px;padding:7px;box-sizing:content-box;border-radius:10px;background:var(--acc-soft);color:var(--acc-ink)}
+.acts button.r .ico{background:color-mix(in srgb,var(--s1) 14%,transparent);color:var(--s1)}
+.acts button.d .ico{background:color-mix(in srgb,var(--neg) 12%,transparent);color:var(--neg)}
+.acts button.e .ico{background:color-mix(in srgb,var(--s4) 14%,transparent);color:var(--s4)}
+.acts button:has(>.ico){justify-content:flex-start}
+.acts span{line-height:1.25}
+.acts small{display:block;font-weight:400;font-size:12px;line-height:1.3;color:var(--mute);margin-top:3px}
+
+@media(max-width:700px){
+  /* cabeçalho numa linha só: logo · buscar · atualizar · ⋯ */
+  #bUndo,#bHelp,#bTema{display:none!important}
+  #bMais{display:inline-grid;width:34px;min-height:32px;padding:0;background:transparent;color:var(--bfg);border-color:color-mix(in srgb,var(--bfg) 30%,transparent)}
+  .top{flex-wrap:nowrap!important}
+  .top>span:last-child{flex:none}
+  #st{padding:0;width:10px;height:10px;background:none}#st i{width:10px;height:10px}
+
+  .tabs button.on{background:var(--acc)!important;color:var(--onacc)!important}
+  .tabs>.mx-ind{background:var(--acc)!important}
+
+  .hchart{height:72px;margin-top:12px}
+
+  /* sub-abas do Painel: chips que quebram linha (nada fica escondido) */
+  nav.scroll.ptabs{flex-wrap:wrap;overflow:visible;gap:6px;padding:12px 12px 10px;border-bottom:1px solid var(--line)}
+  nav.scroll.ptabs a,nav.scroll.ptabs a:hover{flex:none;padding:7px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;line-height:1.2;background:var(--card)}
+  nav.scroll.ptabs a.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+
+  button.fab{display:grid;place-items:center;position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9;width:56px;height:56px;min-height:0;padding:0;border-radius:18px;border:0;background:var(--acc);color:var(--onacc);box-shadow:0 10px 24px -8px color-mix(in srgb,var(--acc) 70%,transparent),0 2px 6px rgba(0,0,0,.15)}
+  .fab .ico{width:26px;height:26px;stroke-width:2.4}
+  html.locked .fab,body:has(.ov.on) button.fab{display:none}
+  .toast{right:84px}
+}
+@media (prefers-reduced-motion:reduce){.menu{animation:none}}
+@media(max-width:700px){nav.scroll.ptabs a[href="#nuvem"]:not(.on){display:none}}
+html.nao-conectado .comp,html.nao-conectado .per{display:none}
