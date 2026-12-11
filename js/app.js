@@ -736,7 +736,7 @@ function alEditForm(){if(!need())return;const A=alDados();
   form('Contrato de aluguel',[{k:'inq',label:'Inquilino',type:'text',value:A.inq,req:1},{k:'doc',label:'CPF do inquilino (opcional)',type:'text',value:A.doc},
     {k:'imovel',label:'Imóvel',type:'text',value:A.imovel,req:1},{k:'cidade',label:'Cidade/UF',type:'text',value:A.cidade},{k:'cep',label:'CEP',type:'text',value:A.cep},
     {k:'valor',label:'Valor do aluguel',type:'money',value:A.valor,req:1},{k:'parc',label:'Próxima parcela (nº)',type:'text',value:String(alProx(A).n)},{k:'parcTot',label:'Total de parcelas do contrato',type:'text',value:String(A.parcTot)},
-    {k:'locador',label:'Quem recebe (assina o recibo)',type:'text',value:A.locador},{k:'locEnd',label:'Endereço no rodapé',type:'text',value:A.locEnd}],
+    {k:'locEnd',label:'Endereço no rodapé',type:'text',value:A.locEnd}],
     o=>{const t=Math.max(1,parseInt(o.parcTot)||A.parcTot),n=Math.min(t,Math.max(1,parseInt(o.parc)||1));
       mutate(`Contrato de aluguel de ${o.inq} atualizado`,s=>{const ant=s.aluguel||{};s.aluguel={...AL_PAD,...ant,...o,valor:o.valor,parc:n,parcTot:t,prox:{n,t,em:Date.now()},recibos:Array.isArray(ant.recibos)?ant.recibos:[]}})},
     {info:'Ao renovar o contrato, mude o valor, a próxima parcela e o total. Os recibos já emitidos continuam no histórico.'})}
@@ -749,10 +749,10 @@ function alGerarForm(){if(!need())return;const A=alDados(),px=alProx(A);loadPdf(
       mutate(`Recibo de aluguel ${alNum(n,t)} · ${A.inq} · ${brl(o.valor)}`,s=>{const ant=s.aluguel||{};s.aluguel={...AL_PAD,...ant,valor:o.valor,parcTot:t,recibos:[r,...(Array.isArray(ant.recibos)?ant.recibos:[])].slice(0,120)}});
       pdfGo(()=>pdfRecibo(alDados(),r))},
     {ok:'Gerar PDF',info:`${A.inq} · ${A.imovel}. O recibo fica salvo no histórico para baixar de novo.`})}
-function pdfRecibo(A,r){const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),INK=[20,24,32],MU=[112,118,128],LN=[222,226,232],ACC=[36,87,230];
+function pdfRecibo(A,r){const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:[210,140],orientation:'landscape'}),INK=[20,24,32],MU=[112,118,128],LN=[222,226,232],ACC=[36,87,230];
   const T=(s,x,y,o={})=>{d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.sz||10);d.setTextColor(...(o.c||INK));if(o.cs!=null)d.setCharSpace(o.cs);d.text(pdfTxt(s),x,y,o.al?{align:o.al}:undefined);if(o.cs!=null)d.setCharSpace(0)};
   const L=18,R=192,W=R-L,num=alNum(r.n,r.t),val=brlP(r.valor);
-  const via=(y0,rot)=>{
+  const via=(y0)=>{
     d.setDrawColor(...LN);d.setLineWidth(.35);d.roundedRect(L-4,y0-4,W+8,124,4,4,'S');
     // cabeçalho: RECIBO + nº + valor (blocos escuros, como no modelo)
     T('RECIBO',L+2,y0+11,{sz:26,b:1,cs:.6});T('Aluguel residencial',L+2,y0+17.5,{sz:9,c:MU});
@@ -773,12 +773,9 @@ function pdfRecibo(A,r){const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:
       T('OBSERVAÇÃO',L+7,y+1.2,{sz:7,b:1,c:RED,cs:.6});d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(...RED);d.text(ls,L+7,y+6.2,{lineHeightFactor:1.35})}
     // rodapé: local e data | assinatura
     const yb=y0+104;T(`${A.cidade.split('/')[0]}, ${dataLonga(r.data)}`,L+2,yb,{sz:10.5});
-    d.setDrawColor(...INK);d.setLineWidth(.3);d.line(R-72,yb-1,R-2,yb-1);T(A.locador,R-37,yb+4.5,{sz:9,b:1,al:'center'});
-    T(A.locEnd,L+2,y0+117,{sz:7.5,c:MU});T(rot,R-2,y0+117,{sz:7.5,b:1,c:MU,al:'right',cs:.3});
+    T(A.locEnd,L+2,y0+117,{sz:7.5,c:MU});
   };
-  via(20,'1ª VIA · INQUILINO');
-  d.setLineDashPattern([1.2,1.6],0);d.setDrawColor(180,186,194);d.setLineWidth(.3);d.line(8,148.5,202,148.5);d.setLineDashPattern([],0);T('corte aqui',105,147,{sz:6.5,c:[170,176,186],al:'center'});
-  via(160,'2ª VIA · LOCADOR');
+  via(10);
   const nome=`Recibo de Pagamento - ${alArq(r.ref)}.pdf`;
   const P={d,R};pdfOut(P,nome)}
 
