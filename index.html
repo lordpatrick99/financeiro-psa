@@ -112,8 +112,8 @@ html.locked .lock{display:flex}html.locked body>*:not(.lock){visibility:hidden}
         <p style="margin:0">Saldo em banco</p>
         <h1 id="hAport">—</h1>
         <p id="hSub">Carregando seus dados…</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-          <button class="pri" id="bLanc">+ Lançar no aportado</button>
+        <div style="display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin-top:14px">
+          <button class="pri" id="bLanc">+ Lançar no aportado</button><div class="per" id="per" role="tablist" aria-label="Período dos gráficos"><button data-p="1">Hoje</button><button data-p="7">7D</button><button data-p="30">30D</button><button data-p="365">1A</button></div>
         </div>
       </div>
       <div class="kp" id="kp"></div>
@@ -387,7 +387,7 @@ const fdt=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1
 const TIPOS={cdb:"CDB",imovel:"Imóvel / obra",outro:"Reposição"};
 let S=null,ref=null,undo=[],timer=null,saving=false,again=false,invF='all',canWrite=true;
 
-const norm=d=>{d.aportado=+d.aportado||0;d.taxa=d.taxa??0.3;d.conta=d.conta||{saldo:0};d.cartao=d.cartao&&typeof d.cartao==='object'?d.cartao:null;if(d.cartao){d.cartao.itens=d.cartao.itens||[];d.cartao.meses=d.cartao.meses||{};d.cartao.fech=d.cartao.fech||{};d.cartao.hist=d.cartao.hist&&typeof d.cartao.hist==='object'?d.cartao.hist:{}}for(const k of['emprestimos','investimentos','ca','historico','quitados','recebimentos','lanc'])d[k]=Array.isArray(d[k])?d[k]:[];d.aliasJuros=d.aliasJuros&&typeof d.aliasJuros==='object'?d.aliasJuros:{};d.aliasIgn=Array.isArray(d.aliasIgn)?d.aliasIgn:[];d.aliasCartao=d.aliasCartao&&typeof d.aliasCartao==='object'?d.aliasCartao:{};d.aliasCartaoIgn=Array.isArray(d.aliasCartaoIgn)?d.aliasCartaoIgn:[];return d};
+const norm=d=>{d.aportado=+d.aportado||0;d.taxa=d.taxa??0.3;d.conta=d.conta||{saldo:0};d.cartao=d.cartao&&typeof d.cartao==='object'?d.cartao:null;if(d.cartao){d.cartao.itens=d.cartao.itens||[];d.cartao.meses=d.cartao.meses||{};d.cartao.fech=d.cartao.fech||{};d.cartao.hist=d.cartao.hist&&typeof d.cartao.hist==='object'?d.cartao.hist:{}}for(const k of['emprestimos','investimentos','ca','historico','quitados','recebimentos','lanc'])d[k]=Array.isArray(d[k])?d[k]:[];d.aliasJuros=d.aliasJuros&&typeof d.aliasJuros==='object'?d.aliasJuros:{};d.aliasIgn=Array.isArray(d.aliasIgn)?d.aliasIgn:[];d.aliasCartao=d.aliasCartao&&typeof d.aliasCartao==='object'?d.aliasCartao:{};d.aliasCartaoIgn=Array.isArray(d.aliasCartaoIgn)?d.aliasCartaoIgn:[];d.serie=d.serie&&typeof d.serie==='object'&&!Array.isArray(d.serie)?d.serie:{};return d};
 function calc(){
   const t=S.taxa,inv=S.investimentos,emp=ativos();
   const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
@@ -487,13 +487,42 @@ function renderCal(){
   $('#recList').innerHTML=rl.map(l=>{const inv=S.investimentos.find(i=>i.id===l.inv);return`<div class="lr"><span class="ic ${l.tipo}">${l.tipo==='d'?'−':'+'}</span><span class="ds" data-a="edl" data-s="l" data-id="${esc(l.id)}" data-k=""><b>${esc(l.desc)}</b><small>${l.rec==='fixo'?'todo mês, dia '+(+l.dia||+l.data.slice(8))+(l.fim?' até '+kLabel(l.fim):''):(+l.parcOff?'parcelas '+(1+(+l.parcOff))+' a '+(+l.parcN+(+l.parcOff))+' desde ':l.parcN+' parcelas desde ')+kLabel(l.data.slice(0,7))}${inv?' · lança em '+esc(inv.nome)+' ('+(l.origem==='juros'?'Dinheiro Juros':'Dinheiro Patrick')+')':''}</small></span><b class="num ${l.tipo==='d'?'negt':'pos'}">${brl(l.valor)}</b><span></span></div>`}).join('')||'<p class="empty">Nenhum fixo ou parcelado neste mês.</p>';
 }
 
+let kpPer=(()=>{try{return +localStorage.getItem('fpsa_per')||30}catch{return 30}})();
+const PERTXT={1:'hoje',7:'em 7 dias',30:'em 30 dias',365:'em 1 ano'},PERCT={1:'hoje',7:'em 7d',30:'em 30d',365:'em 1 ano'};
+const dAdd=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+function spark(i){
+  const ser=S.serie||{},ks=Object.keys(ser).sort(),t=today(),cur=(ser[t]||[])[i];
+  let pts=[];
+  if(kpPer===1){const prev=ks.filter(k=>k<t).pop();pts=prev?[ser[prev][i],cur]:[cur]}
+  else{const ini=dAdd(t,-kpPer),antes=ks.filter(k=>k<=ini).pop();let last=antes?ser[antes][i]:undefined;
+    for(let d=ini;d<=t;d=dAdd(d,1)){if(ser[d])last=ser[d][i];if(last!==undefined)pts.push(last)}}
+  pts=pts.filter(v=>typeof v==='number');if(!pts.length)pts=[cur||0];
+  const a=pts[0],b=pts[pts.length-1],df=b-a,pc=a?df/Math.abs(a)*100:0,tr=Math.abs(df)<0.005?'flat':df>0?'up':'down';
+  const desde=ks[0],curto=kpPer>1&&desde&&desde>dAdd(t,-kpPer);
+  const txt=pts.length<2?'sem histórico':tr==='flat'?`estável ${PERCT[kpPer]}`:`${df>0?'+':'−'}${Math.abs(pc).toLocaleString('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:Math.abs(pc)<10?1:0})}% ${PERCT[kpPer]}`;
+  const tit=pts.length<2?'O app guarda um ponto por dia a partir de agora':`${df>=0?'+':'−'}${brl(Math.abs(df))} ${PERTXT[kpPer]}${curto?` · histórico desde ${desde.slice(8)}/${desde.slice(5,7)}`:''}`;
+  const W=92,H=30,mn=Math.min(...pts),mx=Math.max(...pts),rg=mx-mn||1,n=Math.max(pts.length-1,1);
+  const xy=pts.length<2?[[0,H/2],[W,H/2]]:pts.map((v,j)=>[j/n*W,mx===mn?H/2:3+(1-(v-mn)/rg)*(H-6)]);
+  const line=xy.map((p,j)=>(j?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),gid='g'+i+'_'+kpPer;
+  const svg=`<svg class="spk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="ar" d="${line} L${W} ${H} L0 ${H} Z" fill="url(#${gid})"/><path class="ln" d="${line}" pathLength="1"/></svg>`;
+  return{tr,txt,tit,svg};
+}
+const AVC=['#5b7bd5','#e0875a','#6a4fd1','#d0606a','#8a929e','#2f9e74','#c4952b','#3b9fc4','#b2569e','#6b8e23'];
+const avCor=n=>{let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return AVC[h%AVC.length]};
+const avIni=n=>{const w=String(n||'?').replace(/[()]/g,' ').trim().split(/\s+/).filter(Boolean);return(w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase()};
+function mergeSeed(){try{const r=localStorage.getItem('fpsa_serie_seed');if(!r||!S)return false;const o=JSON.parse(r);let n=0;Object.entries(o).forEach(([d,v])=>{if(!S.serie[d]&&Array.isArray(v)&&d<today()){S.serie[d]=v;n++}});localStorage.removeItem('fpsa_serie_seed');return n>0}catch{return false}}
 function render(){
   if(!S)return;const c=calc(),pc=Math.round(S.taxa*100);
   $('#hAport').textContent=brl(c.banco);$('#hAport').classList.toggle('neg',c.banco<0);
-  $('#hSub').textContent=c.banco<0?`Negativo: os lançamentos passaram ${brl(-c.banco)} do total aportado.`:`Livre para usar, do total de ${brl(S.aportado)} aportado.`;
+  $('#hSub').textContent=c.banco<0?`Negativo: os lançamentos passaram ${brl(-c.banco)} do total aportado.`:`Livre para usar · do total de ${brl(S.aportado)} aportado`;
   const kT=[c.cdb,c.imovel,c.outro,c.empV,c.banco].reduce((a,v)=>a+Math.max(v,0),0)||1,pcT=v=>Math.round(Math.max(v,0)/kT*100)+'% do total',pcA=Math.round(Math.max(c.banco,0)/(S.aportado||1)*100);
   const k=[['Total aportado',S.aportado,`${pcA}% livre`,'Tudo que entrou: soma de todos os aportes lançados.'],["CDBs",c.cdb,pcT(c.cdb),'Dinheiro Patrick aplicado em CDBs.'],['Imóveis e obras',c.imovel,pcT(c.imovel),'Só o Dinheiro Patrick investido em imóveis e obras (o que foi pago com juros fica em Juros financiando).'],['Emprestado',c.empV,pcT(c.empV),'Valor em aberto de todos os empréstimos ativos.'],['Juros financiando',c.jur,c.empJ?`+${brl(c.empJ).replace(/,\d\d$/,'')}/mês`:'','Investimentos pagos com o rendimento dos empréstimos (Dinheiro Juros). O badge mostra quanto entra de juros por mês.'],['Balanço C + A',c.ca,S.ca.length+(S.ca.length===1?' conta':' contas'),'Controle conjunto de Cleber + Angélica, separado do seu patrimônio.']];
-  $('#kp').innerHTML=k.map(([l,v,bd,tip])=>`<div><span>${l}<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></span><b>${brl(v)}</b>${bd?`<em class="bdg">${esc(bd)}</em>`:''}</div>`).join('');
+  // série diária (um ponto por dia) para os minigráficos
+  const sv=[S.aportado,c.cdb,c.imovel,c.empV,c.jur,c.ca,c.banco].map(v=>Math.round(v*100)/100),dk=today();
+  if(JSON.stringify(S.serie[dk])!==JSON.stringify(sv)){S.serie[dk]=sv;const ks=Object.keys(S.serie).sort();if(ks.length>420)ks.slice(0,ks.length-420).forEach(x=>delete S.serie[x])}
+  const BD=['',`${Math.round(Math.max(c.cdb,0)/kT*100)}%`,`${Math.round(Math.max(c.imovel,0)/kT*100)}%`,`${Math.round(Math.max(c.empV,0)/kT*100)}%`,'',''],BC=['','s1','s2','s5','',''];
+  $('#kp').innerHTML=k.map(([l,v,bd,tip],i)=>{const sp=spark(i);return`<div class="kc ${sp.tr}"><div class="kh"><span>${l}<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></span>${BD[i]?`<em class="bdg c-${BC[i]}" title="${esc(bd)}">${BD[i]}</em>`:''}</div><b>${brl(v)}</b><div class="kf"><small class="dl ${sp.tr}" title="${esc(sp.tit)}">${sp.txt}</small>${sp.svg}</div></div>`}).join('');
+  document.querySelectorAll('#per button').forEach(b=>{const on=+b.dataset.p===kpPer;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const parts=[["CDBs",c.cdb,'--s1'],['Imóveis e obras',c.imovel,'--s2'],['Reposição',c.outro,'--s3'],['Emprestado',c.empV,'--s5'],['Saldo em banco',c.banco,'--s6']],tot=parts.reduce((s,p)=>s+Math.max(p[1],0),0)||1;
   $('#bar').innerHTML=parts.map(p=>`<div title="${p[0]}: ${brl(p[1])}" style="width:${Math.max(p[1],0)/tot*100}%;background:var(${p[2]})"></div>`).join('');
   $('#leg').innerHTML=parts.map(p=>`<span><i style="background:var(${p[2]})"></i>${p[0]} ${brl(p[1])} · ${Math.round(p[1]/tot*100)}%</span>`).join('');
@@ -504,9 +533,9 @@ function render(){
   const cy=new Date().getFullYear(),cm=new Date().getMonth();
   $('#tEmp').innerHTML=list.map(e=>{const j=e.mensal===false?0:jur(e),ev=dueOn(e,cy,cm),dia=+(e.data||'').slice(8,10)||1;
     const dd=ev?Math.round((new Date(ev.date+'T12:00')-new Date(now+'T12:00'))/864e5):0;
-    let ch=!ev?`<span class="due" title="Juros começam em ${esc(fdate(desde(e)+'-'+pad(dia)))}">dia ${dia} · a partir de ${esc(kLabel(desde(e)).slice(0,3).toLowerCase())}</span>`:ev.pago?`<span class="due ok">✓ dia ${dia} · pago</span>`:dd<0?`<span class="due late">! dia ${dia} · atrasado ${-dd}d</span>`:dd===0?`<span class="due soon">● Vence hoje</span>`:dd<=3?`<span class="due soon">dia ${dia} · em ${dd} dia${dd>1?'s':''}</span>`:`<span class="due">dia ${dia} · em ${dd} dias</span>`;
+    let ch=!ev?`<span class="due" title="Juros começam em ${esc(fdate(desde(e)+'-'+pad(dia)))}">dia ${dia} · desde ${esc(kLabel(desde(e)).slice(0,3).toLowerCase())}</span>`:ev.pago?`<span class="due ok">✓ dia ${dia} · pago</span>`:dd<0?`<span class="due late">! dia ${dia} · atrasado ${-dd}d</span>`:dd===0?`<span class="due soon">● Vence hoje</span>`:dd<=3?`<span class="due soon">dia ${dia} · em ${dd} dia${dd>1?'s':''}</span>`:`<span class="due">dia ${dia} · em ${dd} dias</span>`;
     const dv=e.venc?`<span class="chip">devolve ${fdate(e.venc).slice(0,5)}</span>`:'';
-    return`<tr><td class="nm">${esc(e.quem)}${dv}</td><td class="n">${brl(e.valor)}</td><td class="n">${brl(j)}<small style="display:block;color:var(--mute)">${Math.round(tx(e)*1000)/10}%</small></td><td>${e.mensal===false?'<span class="due">sem juros mensal</span>':ch}</td><td>${fdate(e.data)}</td><td class="note">${esc(e.nota)}</td><td><div class="act"><button class="sm" data-a="rec" data-id="${esc(e.id)}" title="Registrar devolução">↩ Devolver</button><button class="sm ic2" data-a="edE" data-id="${esc(e.id)}" title="Editar" aria-label="Editar">✎</button></div></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">Nenhum empréstimo${f?' encontrado':''}.</td></tr>`;
+    return`<tr><td class="nm"><span class="av" style="--c:${avCor(e.quem)}" aria-hidden="true">${esc(avIni(e.quem))}</span>${esc(e.quem)}${dv}</td><td class="n">${brl(e.valor)}</td><td class="n">${brl(j)}<small style="display:block;color:var(--mute)">${Math.round(tx(e)*1000)/10}%</small></td><td>${e.mensal===false?'<span class="due">sem juros mensal</span>':ch}</td><td>${fdate(e.data)}</td><td class="note">${esc(e.nota)}</td><td><div class="act"><button class="sm" data-a="rec" data-id="${esc(e.id)}" title="Registrar devolução">↩ Devolver</button><button class="sm ic2" data-a="edE" data-id="${esc(e.id)}" title="Editar" aria-label="Editar">✎</button></div></td></tr>`}).join('')||`<tr><td colspan="7" class="empty">Nenhum empréstimo${f?' encontrado':''}.</td></tr>`;
   $('#fEmpT').innerHTML=`<tr><td>Soma</td><td class="n">${brl(c.empV)}</td><td class="n">${brl(c.empJ)}</td><td></td><td></td><td></td><td></td></tr>`;
   const pp={};ativos().forEach(e=>pp[e.quem]=(pp[e.quem]||0)+e.valor);
   const ps=Object.entries(pp).sort((a,b)=>b[1]-a[1]),mx=ps[0]?.[1]||1;
@@ -736,6 +765,7 @@ function calOpen(o){$('#calx').classList.toggle('closed',!o);$('#tgCal').textCon
 $('#tgCal').onclick=()=>calOpen($('#calx').classList.contains('closed'));
 try{calOpen(localStorage.getItem('fpsa_cal')==='1')}catch{calOpen(false)}
 function setView(v){document.body.dataset.v=v;$('#vPainel').hidden=v!=='p';$('#vNeg').hidden=v!=='n';$('#vCart').hidden=v!=='c';[...$('#tabs').children].forEach(x=>x.classList.toggle('on',x.dataset.v===v));try{localStorage.setItem('fpsa_view',v)}catch{}}
+$('#per').onclick=e=>{const b=e.target.closest('button');if(!b)return;kpPer=+b.dataset.p;try{localStorage.setItem('fpsa_per',kpPer)}catch{}render()};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
 try{setView(localStorage.getItem('fpsa_view')||'p')}catch{setView('p')}
 $('#bLanc').onclick=()=>need()&&form('Lançar no aportado',[{k:'v',label:'Valor (use negativo para retirar)',type:'money',req:1},{k:'d',label:'Descrição (opcional)',type:'text'}],o=>{if(!o.v)return;mutate(`Aportado ${o.v>0?'+':'−'}${brl(Math.abs(o.v))}${o.d?' · '+o.d:''}`,s=>s.aportado+=o.v)},{info:'Faz o mesmo que o botão "Somar no aportado" do Notion: o saldo em banco sobe junto.'});
@@ -1157,7 +1187,7 @@ function semear(){S.semeadoNegocios=true}
 async function carregar(){
   const r=await api('carregar');ver=r.versao;info=r;
   if(r.pasta){$('#lPasta').href=r.pasta;$('#lPasta').hidden=false}
-  const raw=JSON.parse(r.data);S=norm(raw);undo=[];undoMsg=[];if(!raw.semeadoNegocios)semear();if(!S.cartao){semearCartao();queue()}if(virarMes())queue();$('#bUndo').disabled=true;cache();render();status('ok','Sincronizado com o Drive');
+  const raw=JSON.parse(r.data);S=norm(raw);undo=[];undoMsg=[];if(!raw.semeadoNegocios)semear();if(!S.cartao){semearCartao();queue()}if(virarMes())queue();const sd=mergeSeed();$('#bUndo').disabled=true;cache();render();status('ok','Sincronizado com o Drive');if(sd)queue();
 }
 if(ONLINE){
   try{const c=localStorage.getItem('financeiro_psa_cache');if(c){S=norm(JSON.parse(c));render();status('busy','Atualizando…')}}catch{}
@@ -1177,9 +1207,10 @@ if(ONLINE){
    ===================================================================== */
 body{font-variant-numeric:tabular-nums}
 /* superfície única: página #f8fafc, cartões brancos com borda #e2e8f0 e sombra suave */
-section.card,.kp div,.st5 div,.st3 div,.mb,.alert{background:var(--card)}
-.kp div,.st5 div,.st3 div{border:1px solid var(--line);box-shadow:0 1px 2px var(--shadow,rgba(16,24,40,.06))}
-.kp div{position:relative;color:var(--ink);padding:11px 13px}
+section.card,.kp>div,.st5>div,.st3>div,.mb,.alert{background:var(--card)}
+.kp>div,.st5>div,.st3>div{border:1px solid var(--line);box-shadow:0 1px 2px var(--shadow,rgba(16,24,40,.06))}
+.kp>div{position:relative;color:var(--ink);padding:11px 13px}
+.kp .kc .kh,.kp .kc .kf{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;border-radius:0!important;transform:none!important}
 .kp span{color:var(--mute)!important;display:flex;align-items:center;gap:6px}
 .kp b{color:var(--ink)}.kp .neg b{color:var(--neg)}
 
@@ -1286,6 +1317,37 @@ section.card.acc.is-open>.sh+*{margin-top:12px}
 .help ul{margin:0;padding-left:18px}
 .help b{color:var(--ink)}
 .dlg:has(.help){width:min(560px,100%)}
+
+/* ---------- cartões com minigráfico (v19) ---------- */
+.kp .kc{display:flex;flex-direction:column;gap:2px;padding:12px 14px 10px;border-radius:14px;transition:border-color .4s,background-color .4s,transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s}
+.kc .kh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kc .kh .bdg{margin:0;font-size:12px;padding:4px 8px}
+.bdg.c-s1{background:color-mix(in srgb,var(--s1) 13%,transparent);color:color-mix(in srgb,var(--s1) 80%,var(--ink))}
+.bdg.c-s2{background:color-mix(in srgb,var(--s2) 15%,transparent);color:color-mix(in srgb,var(--s2) 80%,var(--ink))}
+.bdg.c-s5{background:color-mix(in srgb,var(--s5) 18%,transparent);color:color-mix(in srgb,var(--s5) 55%,var(--ink))}
+.kc>b{font-size:clamp(17px,1.9vw,21px)!important;margin:2px 0 0}
+.kc .kf{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;min-height:30px}
+.kc .dl{font:600 12px/1.3 Inter,sans-serif;color:var(--mute);min-width:0;padding-bottom:2px}
+.kc .dl.up{color:var(--pos)}.kc .dl.down{color:var(--neg)}
+.kc.up{border-color:color-mix(in srgb,var(--pos) 38%,var(--line))!important;background:color-mix(in srgb,var(--pos) 4%,var(--card))!important}
+.kc.down{border-color:color-mix(in srgb,var(--neg) 38%,var(--line))!important;background:color-mix(in srgb,var(--neg) 4%,var(--card))!important}
+.spk{width:clamp(56px,40%,92px);height:30px;flex:none;overflow:visible;color:var(--mute)}
+.kc.up .spk{color:var(--pos)}.kc.down .spk{color:var(--neg)}.kc.flat .spk{opacity:.5}
+.spk .ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:0;animation:spkDraw .9s cubic-bezier(.22,1,.36,1)}
+.spk .ar{animation:spkFade .9s ease both}
+@keyframes spkDraw{from{stroke-dashoffset:1}}@keyframes spkFade{from{opacity:0}}
+.per{display:inline-flex;align-items:center;gap:2px}
+.per button{min-height:32px;padding:0 9px;border:0;background:transparent;color:var(--mute);font:600 14px Inter,sans-serif;border-radius:8px}
+.per button+button::before{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--mute) 45%,transparent);margin:0 9px 0 -9px;vertical-align:3px;position:relative;left:-4px}
+.per button:hover{color:var(--bfg)}
+.per button.on{color:var(--bfg);background:color-mix(in srgb,var(--bfg) 7%,transparent)}
+@media(max-width:600px){.spk{width:64px}.kc .dl{font-size:11px;white-space:normal}.kc .kh .bdg{font-size:11px;padding:3px 6px}.per button{padding:0 7px}}
+@media(min-width:701px){.emp td:nth-child(7) button[data-a=rec]{font-size:0;width:30px;padding:0}.emp td:nth-child(7) button[data-a=rec]::before{content:'↩';font-size:14px}}
+/* avatares */
+.av{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font:600 11px/1 Inter,sans-serif;letter-spacing:.02em;margin-right:10px;vertical-align:middle;flex:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,#fff 18%,transparent)}
+.emp td.nm{vertical-align:middle}
+@media(min-width:701px){.emp td{padding:6px 6px!important}.emp td.note{max-width:15ch!important;overflow:hidden;text-overflow:ellipsis}.av{width:28px;height:28px;margin-right:8px}}
+@media(max-width:700px){.emp td:nth-child(1){display:flex!important;align-items:center}.av{width:28px;height:28px;margin-right:8px}}
 </style>
 <script id="ui-js">
 (()=>{
@@ -1325,6 +1387,7 @@ if(nav){
 const HELP={
  p:{t:'Painel',b:`<h4>Saldo em banco</h4><p><b>Saldo em banco = Total aportado − Dinheiro Patrick − Valor emprestado</b>, a mesma fórmula do Notion. Ele mostra o que está livre para usar.</p>
  <h4>Cartões do topo</h4><p>Cada cartão tem um <b>(i)</b>: passe o mouse ou toque nele para ver a explicação. O badge mostra a fatia do total (ou, em Juros financiando, quanto entra de juros por mês).</p>
+ <h4>Minigráficos e períodos</h4><p>Cada cartão mostra a evolução do valor no período escolhido em <b>Hoje · 7D · 30D · 1A</b>, ao lado de Lançar no aportado: <b>verde</b> quando subiu, <b>vermelho</b> quando caiu, cinza quando ficou estável. O app guarda um ponto por dia no seu Drive; o histórico começa em 03/12/2026.</p>
  <h4>Dinheiro Patrick × Dinheiro Juros</h4><p><b>Dinheiro Patrick</b> sai do banco. <b>Dinheiro Juros</b> vem do rendimento dos empréstimos e não mexe no saldo.</p>
  <h4>Vencimentos dos empréstimos</h4><ul><li><b>Verde ✓</b>: juros do mês já pagos.</li><li><b>Âmbar</b>: vence hoje ou nos próximos 3 dias.</li><li><b>Vermelho</b>: já passou do dia e não foi pago.</li><li><b>Cinza</b>: ainda falta mais de 3 dias.</li></ul>
  <h4>Backup</h4><p>Cada alteração salva sozinha no arquivo financeiro-psa-db.json, na pasta Financeiro PSA do seu Drive. Um backup automático é criado no primeiro salvamento de cada dia.</p>`},
