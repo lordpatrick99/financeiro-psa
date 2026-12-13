@@ -12,10 +12,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  /* os tokens antigos passam a usar as mesmas curvas (sem "quique") */
   --e-out: var(--ease-out);
-  --e-spring: var(--ease-out);
-  --e-io: var(--ease-out);
   --t-press: 160ms;
   --t-ui: 200ms;
 
@@ -139,7 +136,6 @@ section.card:hover {
   border: 1px solid var(--hair) !important;
   border-radius: var(--r-tile);
   box-shadow: var(--sh-1);
-  transition: none;
 }
 /* a tendência fica no texto e no minigráfico, não no fundo do cartão */
 .kc.up,
@@ -601,52 +597,49 @@ td.empty .vz,
   margin-top: 16px;
 }
 
-/* ---------- movimento que ficou (curto e com propósito) ---------- */
-.ov.on .dlg {
-  animation-duration: 260ms;
-  animation-timing-function: var(--ease-out);
+/* ---------- movimento (v23): o que entrou de novo ---------- */
+/* indicadores e patrimônio entram junto com o resto do topo ao abrir */
+html.mx-boot .hpat,
+html.mx-boot .hchart-h,
+html.mx-boot .ind > div {
+  animation: mxRise 0.7s var(--e-out) both;
 }
-.ov.mx-closing .dlg,
-.ov.mx-closing {
-  animation-duration: 180ms;
+html.mx-boot .hpat { animation-delay: 0.16s; }
+html.mx-boot .hchart-h { animation-delay: 0.22s; }
+html.mx-boot .ind > div:nth-child(1) { animation-delay: 0.3s; }
+html.mx-boot .ind > div:nth-child(2) { animation-delay: 0.36s; }
+html.mx-boot .ind > div:nth-child(3) { animation-delay: 0.42s; }
+html.mx-boot .ind > div:nth-child(4) { animation-delay: 0.48s; }
+/* barra de "juros do mês" enche da esquerda para a direita */
+.mx-grow .ind .meter > div,
+html.mx-boot .ind .meter > div {
+  animation: pMeter 1s var(--e-out) 0.35s both;
 }
-.toast.on {
-  animation-duration: 400ms;
-  animation-timing-function: ease;
-}
-.toast.mx-closing {
-  animation-duration: 200ms;
-}
-.mx-ind {
-  transition: none !important;
-}
-.mx-open {
-  animation: pFade 220ms var(--ease-out) both !important;
-}
-.mx-swap {
-  animation: pSwap 160ms var(--ease-out) both;
-}
-@keyframes pFade {
+@keyframes pMeter {
   from {
-    opacity: 0;
+    transform: scaleX(0);
   }
 }
-@keyframes pSwap {
-  from {
-    opacity: 0.35;
+/* gaveta de Configurações: cartões sobem em sequência */
+.sheet-b.mx-stag > *:nth-child(2) { animation-delay: 0.06s; }
+.sheet-b.mx-stag > *:nth-child(3) { animation-delay: 0.12s; }
+/* ponto do status pulsa quando salva no Drive */
+#st.mx-salvo i {
+  animation: pSalvo 0.9s var(--e-out);
+}
+@keyframes pSalvo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
   }
 }
-.mx-up,
-.mx-dn {
-  animation-duration: 900ms;
-}
-.pay.mx-ok,
-.pgb.mx-ok {
-  animation-duration: 360ms;
-}
-html.mx-theme::view-transition-new(root) {
-  animation-duration: 450ms;
-  animation-timing-function: var(--ease-io);
+/* indicadores também inclinam em 3D com o mouse, como os cartões do topo */
+@media (hover: hover) and (pointer: fine) {
+  .ind > div {
+    transition: transform 0.35s var(--e-out);
+  }
 }
 
 /* ---------- celular ---------- */
@@ -720,8 +713,10 @@ html.mx-theme::view-transition-new(root) {
   .sheet.on {
     transition: none;
   }
-  .mx-swap,
-  .mx-open {
+  html.mx-boot .hpat,
+  html.mx-boot .hchart-h,
+  html.mx-boot .ind > div,
+  .ind .meter > div {
     animation: none !important;
   }
 }

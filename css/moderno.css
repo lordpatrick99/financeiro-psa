@@ -183,6 +183,16 @@ textarea:focus {
   background: currentColor;
   box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent);
 }
+html.mx-boot .hchart .ln {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hDraw 1.1s var(--e-out, ease-out) 0.25s forwards;
+}
+@keyframes hDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 html.mx-loading .hchart {
   display: block;
   border-radius: 12px;
