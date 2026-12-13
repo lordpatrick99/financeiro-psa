@@ -1,0 +1,89 @@
+// Testes dos cálculos de dinheiro. Rodar com: node --test tests/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const FC = createRequire(import.meta.url)("../js/calculos.js");
+
+const base = (x = {}) => ({
+  aportado: 100000, taxa: 0.03, investimentos: [], emprestimos: [], ca: [], lanc: [], cfg: {}, ...x,
+});
+const emp = (x) => ({ id: "e", quem: "Ana", valor: 10000, data: "2026-10-15", pagos: {}, ...x });
+
+test("disponível = aportado − dinheiro Patrick − emprestado", () => {
+  const S = base({
+    investimentos: [{ tipo: "cdb", patrick: 20000, juros: 5000 }, { tipo: "imovel", patrick: 30000, juros: 2000 }],
+    emprestimos: [emp({ valor: 10000 }), emp({ valor: 5000, encerrado: true })],
+  });
+  const c = FC.calc(S);
+  assert.equal(c.banco, 40000);
+  assert.equal(c.cdb, 25000);
+  assert.equal(c.imovel, 30000);
+  assert.equal(c.empV, 10000);
+  assert.equal(c.patrimonio, 40000 + 25000 + 32000 + 10000);
+});
+
+test("juros usam a taxa do empréstimo ou a padrão, com 2 casas", () => {
+  assert.equal(FC.jur(emp({ valor: 3333 }), 0.03), 99.99);
+  assert.equal(FC.jur(emp({ valor: 1000, taxa: 0.025 }), 0.03), 25);
+  assert.equal(FC.jur(emp({ valor: 1000, taxa: "" }), 0.03), 30);
+});
+
+test("juros só começam no mês configurado", () => {
+  const S = base();
+  const e = emp({ data: "2026-10-15" });
+  assert.equal(FC.dueOn(e, 2026, 11, S, "2026-12-13"), null); // dez/2026 < jan/2027
+  assert.equal(FC.dueOn(e, 2027, 0, S, "2026-12-13").date, "2027-01-15");
+  S.cfg.jurosDesde = "2026-11";
+  assert.equal(FC.dueOn(e, 2026, 11, S, "2026-12-13").valor, 300);
+});
+
+test("dia de vencimento cai no último dia em meses curtos", () => {
+  const S = base({ cfg: { jurosDesde: "2027-01" } });
+  assert.equal(FC.dueOn(emp({ data: "2026-10-31" }), 2027, 1, S, "2027-01-01").date, "2027-02-28");
+});
+
+test("parcelado gera n parcelas com rótulo certo", () => {
+  const l = { id: "l", tipo: "d", desc: "x", valor: 100, data: "2027-01-10", rec: "parc", parcN: 3 };
+  assert.equal(FC.lancOcc(l, 2026, 11), null);
+  assert.equal(FC.lancOcc(l, 2027, 0).tag, "1/3");
+  assert.equal(FC.lancOcc(l, 2027, 2).tag, "3/3");
+  assert.equal(FC.lancOcc(l, 2027, 3), null);
+});
+
+test("fixo respeita data final e valor alterado só naquele mês", () => {
+  const l = { id: "f", tipo: "r", desc: "aluguel", valor: 1800, data: "2027-01-05", rec: "fixo", fim: "2027-03", ovr: { "2027-02": 2000 } };
+  assert.equal(FC.lancOcc(l, 2027, 1).valor, 2000);
+  assert.equal(FC.lancOcc(l, 2027, 2).valor, 1800);
+  assert.equal(FC.lancOcc(l, 2027, 3), null);
+});
+
+test("juros do mês: previsto × recebido", () => {
+  const S = base({ emprestimos: [emp({ valor: 10000, pagos: { "2027-01": 300 } }), emp({ quem: "Bia", valor: 5000 })] });
+  const j = FC.jurosMes(S, "2027-01", "2027-01-20");
+  assert.equal(j.previsto, 450);
+  assert.equal(j.recebido, 300);
+  assert.equal(j.pct, 300 / 450);
+});
+
+test("inadimplência conta só juros vencidos e não pagos", () => {
+  const S = base({ emprestimos: [emp({ data: "2026-10-05" }), emp({ quem: "Bia", data: "2026-10-25", pagos: { "2027-01": 300 } })] });
+  const r = FC.inadimplencia(S, "2027-02-10");
+  // Ana: jan (36 dias) e fev (5 dias) atrasados; Bia pagou jan, fev vence dia 25
+  assert.equal(r.n, 2);
+  assert.equal(r.valor, 600);
+  assert.equal(r.pessoas, 1);
+  assert.equal(r.diasMedio, Math.round((36 + 5) / 2));
+});
+
+test("carteira: taxa média ponderada e concentração", () => {
+  const S = base({ emprestimos: [emp({ valor: 30000 }), emp({ quem: "Bia", valor: 10000, taxa: 0.02 })] });
+  const c = FC.carteira(S);
+  assert.equal(c.maior, "Ana");
+  assert.equal(c.concentracao, 0.75);
+  assert.ok(Math.abs(c.taxaMedia - (900 + 200) / 40000) < 1e-9);
+});
+
+test("CSV usa ponto e vírgula, vírgula decimal e escapa aspas", () => {
+  const t = FC.csv([["Descrição", "Valor"], ['Casa "A"; reforma', 1234.5]]);
+  assert.equal(t, '﻿Descrição;Valor\r\n"Casa ""A""; reforma";1234,5');
+});
