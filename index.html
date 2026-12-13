@@ -1,202 +1,929 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Financeiro PSA</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Financeiro PA">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("fpsa_tema")||"light";if(localStorage.getItem("fpsa_pin"))document.documentElement.classList.add("locked")}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/moderno.css">
-</head>
-<body>
-<div class="lock" id="lock" aria-live="polite"><span class="logo" aria-hidden="true"></span><p id="lockMsg">Digite sua senha</p><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
-<div class="pad" id="pad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="t" data-k="esq">Esqueci</button><button>0</button><button class="t" data-k="del" aria-label="Apagar">⌫</button></div></div>
-
-<header class="band">
-  <div class="wrap">
-    <div class="top">
-      <span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="brand"><span class="logo" aria-hidden="true"></span><span>PATRICK ALENCAR<small>FINANCIAL APP</small></span></span><span class="tabs" id="tabs"><button data-v="p" class="on">Painel</button><button data-v="n">Negócios <b id="tabBadge"></b></button><button data-v="c">Cartão</button></span></span>
-      <span style="display:flex;gap:8px;align-items:center"><button id="bUndo" disabled title="Desfazer a última ação (Ctrl+Z)" ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Desfazer</span></button><button id="bHelp" title="Como funciona esta aba" aria-label="Como funciona"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><em>Como funciona</em></button><button id="bBusca" title="Buscar em tudo" aria-label="Buscar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button id="bSync" title="Buscar dados atualizados do Drive" aria-label="Atualizar dados"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button><button id="bTema" title="Alternar tema claro/escuro" aria-label="Alternar tema"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button><button id="bMais" title="Mais opções" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="12" r="1.2"/></svg></button><span id="st" class="pill busy"><i></i><span>Conectando à nuvem…</span></span></span>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Financeiro PSA</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Financeiro PSA" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta
+      name="theme-color"
+      content="#ffffff"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#000000"
+      media="(prefers-color-scheme: dark)"
+    />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("fpsa_tema") || "light";
+        if (localStorage.getItem("fpsa_pin"))
+          document.documentElement.classList.add("locked");
+      } catch (e) {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+    <link
+      rel="preload"
+      href="fonts/inter.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/outfit.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/moderno.css" />
+    <link rel="stylesheet" href="css/premium.css" />
+  </head>
+  <body>
+    <div class="lock" id="lock" aria-live="polite">
+      <span class="logo" aria-hidden="true"></span>
+      <p id="lockMsg">Digite sua senha</p>
+      <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+      <div class="pad" id="pad">
+        <button>1</button><button>2</button><button>3</button><button>4</button
+        ><button>5</button><button>6</button><button>7</button><button>8</button
+        ><button>9</button><button class="t" data-k="esq">Esqueci</button
+        ><button>0</button
+        ><button class="t" data-k="del" aria-label="Apagar">⌫</button>
+      </div>
     </div>
-    <div class="hero">
-      <div>
-        <p class="hlbl">Saldo em banco</p>
-        <h1 id="hAport">—</h1>
-        <div class="hdelta" id="hDelta"></div>
-        <p id="hSub">Carregando seus dados…</p>
-        <div class="hchart" id="hChart"></div>
-        <div style="display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin-top:14px">
-          <button class="pri" id="bLanc">+ Lançar no aportado</button><div class="per" id="per" role="tablist" aria-label="Período dos gráficos"><button data-p="1">Hoje</button><button data-p="7">7D</button><button data-p="30">30D</button><button data-p="365">1A</button></div>
+
+    <header class="band">
+      <div class="wrap">
+        <div class="top">
+          <span class="top-l"
+            ><span class="brand"
+              ><span class="logo" aria-hidden="true"></span
+              ><span>PATRICK ALENCAR<small>FINANCEIRO PSA</small></span></span
+            ><span class="tabs" id="tabs" role="tablist" aria-label="Telas do app"
+              ><button data-v="p" class="on" role="tab" aria-selected="true">Painel</button
+              ><button data-v="n" role="tab" aria-selected="false">Negócios <b id="tabBadge"></b></button
+              ><button data-v="c" role="tab" aria-selected="false">Cartão</button></span
+            ></span
+          >
+          <span class="top-r"
+            ><button
+              id="bUndo"
+              class="no-menu"
+              disabled
+              title="Desfazer a última ação (Ctrl+Z)"
+            >
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg
+              ><span>Desfazer</span></button
+            ><button
+              id="bHelp"
+              class="no-menu"
+              title="Como funciona esta aba"
+              aria-label="Como funciona"
+            >
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <path d="M12 17h.01" /></svg
+              ><em>Como funciona</em></button
+            ><button id="bBusca" title="Buscar em tudo" aria-label="Buscar">
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg></button
+            ><button
+              id="bSync"
+              title="Buscar dados atualizados do Drive"
+              aria-label="Atualizar dados"
+            >
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg></button
+            ><button
+              id="bTema"
+              class="no-menu"
+              title="Alternar tema claro/escuro"
+              aria-label="Alternar tema"
+            >
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg></button
+            ><button
+              id="bMais"
+              title="Mais opções"
+              aria-label="Mais opções"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="1.2" />
+                <circle cx="19" cy="12" r="1.2" />
+                <circle cx="5" cy="12" r="1.2" />
+              </svg></button
+            ><span id="st" class="pill busy"
+              ><i></i><span>Conectando à nuvem…</span></span
+            ></span
+          >
         </div>
+        <div class="hero">
+          <div>
+            <p class="hlbl">Disponível</p>
+            <h1 id="hAport">—</h1>
+            <div class="hdelta" id="hDelta"></div>
+            <p id="hSub">Carregando seus dados…</p>
+            <p class="hpat" id="hPat"></p>
+            <div class="hchart-h">
+              <span>Evolução do Disponível e dos cartões</span>
+              <div
+                class="per"
+                id="per"
+                role="tablist"
+                aria-label="Período dos gráficos"
+              >
+                <button data-p="1" role="tab">Hoje</button><button data-p="7" role="tab">7D</button
+                ><button data-p="30" role="tab">30D</button
+                ><button data-p="365" role="tab">1A</button>
+              </div>
+            </div>
+            <div class="hchart" id="hChart"></div>
+            <div class="hact">
+              <button class="pri" id="bLanc">+ Lançar no aportado</button>
+            </div>
+          </div>
+          <div class="kp" id="kp"></div>
+        </div>
+        <div class="comp">
+          <div class="bar" id="bar"></div>
+          <div class="leg" id="leg"></div>
+        </div>
+        <section class="indw" aria-labelledby="indT">
+          <h2 id="indT">Indicadores de resultado</h2>
+          <div class="ind" id="ind"></div>
+        </section>
       </div>
-      <div class="kp" id="kp"></div>
-    </div>
-    <div class="comp"><div class="bar" id="bar"></div><div class="leg" id="leg"></div></div>
-  </div>
-</header>
+    </header>
 
-<main class="wrap" id="vPainel">
-  <nav class="scroll"><a href="#emprestimos">Empréstimos</a><a href="#investimentos">Investimentos</a><a href="#ca">Cleber + Angélica</a><a href="#historico">Histórico</a><a href="#nuvem">Nuvem e backup</a></nav>
+    <main class="wrap" id="vPainel">
+      <nav class="scroll">
+        <a href="#emprestimos">Empréstimos</a
+        ><a href="#investimentos">Investimentos</a
+        ><a href="#ca">Cleber + Angélica</a><a href="#historico">Histórico</a>
+      </nav>
 
-  <section class="card" id="emprestimos">
-    <div class="sh">
-      <div><h2>Empréstimos</h2><p id="empSub"></p></div>
-      <div class="tools"><input id="fEmp" placeholder="Buscar pessoa ou anotação" style="width:220px"><button id="bTaxa">Taxa padrão</button><button class="pri" id="bEmp">+ Empréstimo</button></div>
-    </div>
-    <div class="split">
-      <div class="rola"><table class="stack emp"><thead><tr><th>Quem</th><th class="n">Valor</th><th class="n">Juros/mês</th><th>Vence todo</th><th>Data</th><th>Anotações</th><th></th></tr></thead><tbody id="tEmp"></tbody><tfoot id="fEmpT"></tfoot></table></div>
-      <div><h3 style="font-size:17px;margin-bottom:10px">Emprestado por pessoa</h3><div class="pp" id="pp"></div></div>
-    </div>
-  </section>
+      <section class="card" id="emprestimos">
+        <div class="sh">
+          <div>
+            <h2>Empréstimos</h2>
+            <p id="empSub"></p>
+          </div>
+          <div class="tools">
+            <input
+              id="fEmp"
+              placeholder="Buscar pessoa ou anotação" class="u-w220"
+            /><button id="bTaxa">Taxa padrão</button
+            ><button class="pri" id="bEmp">+ Empréstimo</button>
+          </div>
+        </div>
+        <div class="split">
+          <div class="rola">
+            <table class="stack emp">
+              <thead>
+                <tr>
+                  <th>Quem</th>
+                  <th class="n">Valor</th>
+                  <th class="n">Juros/mês</th>
+                  <th>Vence todo</th>
+                  <th>Data</th>
+                  <th>Anotações</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tEmp"></tbody>
+              <tfoot id="fEmpT"></tfoot>
+            </table>
+          </div>
+          <div>
+            <h3 class="h3s">
+              Emprestado por pessoa
+            </h3>
+            <div class="pp" id="pp"></div>
+          </div>
+        </div>
+      </section>
 
-  <section class="card" id="investimentos">
-    <div class="sh">
-      <div><h2>Investimentos e gastos em reposição</h2><p>Dinheiro Patrick e Dinheiro Juros por item</p></div>
-      <div class="tools"><div class="seg" id="segInv"><button data-f="all" class="on">Todos</button><button data-f="cdb">CDBs</button><button data-f="imovel">Imóveis e obras</button><button data-f="outro">Reposição</button></div><button class="pri" id="bInv">+ Item</button></div>
-    </div>
-    <div class="rola"><table class="stack inv"><thead><tr><th>Item</th><th class="n">Dinheiro Patrick</th><th class="n">Dinheiro Juros</th><th class="n">Total</th><th>Parcela / anotações</th><th></th></tr></thead><tbody id="tInv"></tbody><tfoot id="fInv"></tfoot></table></div>
-  </section>
+      <section class="card" id="investimentos">
+        <div class="sh">
+          <div>
+            <h2>Investimentos e gastos em reposição</h2>
+            <p>Dinheiro Patrick e Dinheiro Juros por item</p>
+          </div>
+          <div class="tools">
+            <div class="seg" id="segInv">
+              <button data-f="all" class="on">Todos</button
+              ><button data-f="cdb">CDBs</button
+              ><button data-f="imovel">Imóveis e obras</button
+              ><button data-f="outro">Reposição</button>
+            </div>
+            <button class="pri" id="bInv">+ Item</button>
+          </div>
+        </div>
+        <div class="rola">
+          <table class="stack inv">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="n">Dinheiro Patrick</th>
+                <th class="n">Dinheiro Juros</th>
+                <th class="n">Total</th>
+                <th>Parcela / anotações</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tInv"></tbody>
+            <tfoot id="fInv"></tfoot>
+          </table>
+        </div>
+      </section>
 
-  <section class="card" id="ca">
-    <div class="sh"><div><h2>Balanço Cleber + Angélica</h2><p>Controle conjunto de aportes, separado do seu patrimônio</p></div><button id="bCA">+ Conta</button></div>
-    <table class="stack"><thead><tr><th>Conta</th><th class="n">Total aportado</th><th class="n">Angélica</th><th class="n">Cleber</th><th></th></tr></thead><tbody id="tCA"></tbody></table>
-  </section>
+      <section class="card" id="ca">
+        <div class="sh">
+          <div>
+            <h2>Balanço Cleber + Angélica</h2>
+            <p>Controle conjunto de aportes, separado do seu patrimônio</p>
+          </div>
+          <button id="bCA">+ Conta</button>
+        </div>
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Conta</th>
+              <th class="n">Total aportado</th>
+              <th class="n">Angélica</th>
+              <th class="n">Cleber</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tCA"></tbody>
+        </table>
+      </section>
 
-  <section class="card" id="historico">
-    <div class="sh"><div><h2>Histórico</h2><p>Tudo que foi lançado, recebido ou editado</p></div><button id="tgHist" aria-expanded="false">Mostrar histórico</button></div>
-    <div id="histBox" hidden>
-      <div id="hist"></div>
-      <details style="margin-top:10px"><summary style="cursor:pointer">Empréstimos já quitados</summary><div id="quit"></div></details>
-    </div>
-  </section>
+      <section class="card" id="historico">
+        <div class="sh">
+          <div>
+            <h2>Histórico</h2>
+            <p>Tudo que foi lançado, recebido ou editado</p>
+          </div>
+          <button id="tgHist" aria-expanded="false">Mostrar histórico</button>
+        </div>
+        <div id="histBox" hidden>
+          <div id="hist"></div>
+          <details class="u-mt10">
+            <summary class="u-ptr">Empréstimos já quitados</summary>
+            <div id="quit"></div>
+          </details>
+        </div>
+      </section>
 
-  <section class="card" id="nuvem">
-    <div class="sh"><div><h2>Google Drive e backup</h2><p>Salvamento automático no seu Drive</p></div></div>
-    <p id="cloudInfo" class="note" style="max-width:none"></p>
-    <div class="tools">
-      <button class="pri" id="bDrive">Backup agora</button>
-      <a class="btn" id="lPasta" hidden target="_blank" style="display:inline-flex;align-items:center;text-decoration:none" href="#">Abrir pasta no Drive</a>
-      <button id="bRest">Restaurar backup</button><button id="bPin">Senha do app</button><button id="bConn">Conexão do app</button><button id="bBaixar">Baixar JSON</button>
-      <button id="bCopy">Copiar dados (JSON)</button>
-      <label class="btn" style="display:inline-flex;align-items:center">Importar JSON<input type="file" id="fImp" accept=".json,application/json" hidden></label>
-    </div>
-    <p id="driveMsg" class="note" style="max-width:none"></p>
-  </section>
-  <div style="height:28px"></div>
-</main>
-<main class="wrap" id="vNeg" hidden>
-  <section class="card" style="margin-top:16px">
-    <div class="sh">
-      <div class="tools"><button id="cPrev" aria-label="Mês anterior"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 id="cMes" style="min-width:8.5em;text-align:center;font-size:22px"></h2><button id="cNext" aria-label="Próximo mês"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button id="cHoje">Hoje</button></div>
-      <div class="tools"><button class="pri" id="nRec" style="background:var(--s1);border-color:var(--s1)">+ Receita</button><button class="pri" id="nDesp" style="background:var(--neg);border-color:var(--neg)">+ Despesa</button><button class="pri" id="nEmp" style="background:var(--s4);border-color:var(--s4)">+ Empréstimo</button><button id="bPdfEmp" title="Gerar PDF resumido dos empréstimos de uma pessoa">PDF empréstimos</button></div>
-    </div>
-    <div class="st5" id="nStats"></div>
-    <div id="alerta"></div>
-    <div class="tools" style="margin:6px 0 10px"><div class="seg" id="segN"><button data-f="all" class="on">Tudo</button><button data-f="r">Receitas</button><button data-f="d">Despesas</button><button data-f="j">Juros</button></div><input id="fN" placeholder="Buscar lançamento" style="width:200px"><button id="tgCal" aria-expanded="false">Mostrar calendário</button></div>
-    <div class="calx closed" id="calx">
-      <div class="calwrap"><div class="cal" id="cal"></div><p class="note" style="max-width:none;margin-top:8px"><span class="dot" style="background:var(--s1)"></span>receita <span class="dot" style="background:var(--neg);margin-left:10px"></span>despesa <span class="dot" style="background:var(--s4);margin-left:10px"></span>juros de empréstimo · apagado = pendente · contorno vermelho = atrasado</p></div>
-      <div class="side"><h3 style="font-size:17px" id="sideT"></h3><div id="cList"></div></div>
-    </div>
-  </section>
-  <section class="card" id="jmCard">
-    <div class="sh"><div><h2 id="jmT">Juros do mês</h2><p id="jmSub"></p></div><div class="seg" id="segJm"><button data-f="pend" class="on">A receber</button><button data-f="all">Todos</button></div></div>
-    <div id="jmList"></div>
-  </section>
-  <section class="card">
-    <div class="sh"><div><h2>Juros recebidos</h2><p id="hmSub">Histórico guardado no Drive</p></div><button id="tgHm" aria-expanded="false">Mostrar</button></div>
-    <div id="hmBox" hidden><div class="tools" style="margin-bottom:12px"><div class="seg" id="segHm"><button data-m="mes" class="on">Por mês</button><button data-m="ano">Por ano</button></div><div class="seg" id="hmAnos"></div></div><div class="hm" id="hm"></div></div>
-  </section>
-  <section class="card" id="rkCard">
-    <div class="sh"><div><h2>Juros por cliente</h2><p id="rkSub">Quem mais rendeu juros</p></div><button id="tgRk" aria-expanded="false">Mostrar</button></div>
-    <div id="rkBox" hidden>
-      <div class="tools" style="margin-bottom:12px"><div class="seg" id="segRk"><button data-m="mes">Mês</button><button data-m="ano" class="on">Ano</button><button data-m="tudo">Tudo</button></div><div class="seg" id="rkAnos"></div><div class="tools" id="rkMesNav"><button id="rkPrev" aria-label="Mês anterior"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><b id="rkMesT" style="min-width:6.5em;text-align:center"></b><button id="rkNext" aria-label="Próximo mês"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
-      <div class="st5" id="rkKpi"></div>
-      <div class="rkgrid">
-        <div><h3 class="rkh">Ranking <small id="rkRankSub"></small></h3><div id="rkBars"></div></div>
-        <div><h3 class="rkh" id="rkColT">Mês a mês</h3><div class="rkcols" id="rkCols"></div><div class="rkleg" id="rkLeg"></div><div id="rkDet"></div></div>
+      <div class="fim"></div>
+    </main>
+    <main class="wrap" id="vNeg" hidden>
+      <section class="card">
+        <div class="sh">
+          <div class="tools">
+            <button id="cPrev" aria-label="Mês anterior">
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <h2
+              id="cMes" class="mes-t"
+            ></h2>
+            <button id="cNext" aria-label="Próximo mês">
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg></button
+            ><button id="cHoje">Hoje</button>
+          </div>
+          <div class="tools">
+            <button class="pri btn-rec" id="nRec">
+              + Receita</button
+            ><button class="pri btn-desp" id="nDesp">
+              + Despesa</button
+            ><button class="pri btn-emp" id="nEmp">
+              + Empréstimo</button
+            ><button
+              id="bPdfEmp"
+              title="Gerar PDF resumido dos empréstimos de uma pessoa"
+            >
+              PDF empréstimos
+            </button>
+            <button id="bCsv" title="Baixar os lançamentos em CSV (Excel/Planilhas)">
+              Exportar CSV
+            </button>
+          </div>
+        </div>
+        <div class="st5" id="nStats"></div>
+        <div id="alerta"></div>
+        <div class="tools u-tb">
+          <div class="seg" id="segN">
+            <button data-f="all" class="on">Tudo</button
+            ><button data-f="r">Receitas</button
+            ><button data-f="d">Despesas</button
+            ><button data-f="j">Juros</button>
+          </div>
+          <input
+            id="fN"
+            placeholder="Buscar lançamento" class="u-w200"
+          /><button id="tgCal" aria-expanded="false">Mostrar calendário</button>
+        </div>
+        <div class="calx closed" id="calx">
+          <div class="calwrap">
+            <div class="cal" id="cal"></div>
+            <p class="note note-w u-mt8">
+              <span class="dot d-rec"></span>receita
+              <span
+                class="dot d-desp"
+              ></span
+              >despesa
+              <span
+                class="dot d-jur"
+              ></span
+              >juros de empréstimo · apagado = pendente · contorno vermelho =
+              atrasado
+            </p>
+          </div>
+          <div class="side">
+            <h3 class="h3s0" id="sideT"></h3>
+            <div id="cList"></div>
+          </div>
+        </div>
+      </section>
+      <section class="card" id="jmCard">
+        <div class="sh">
+          <div>
+            <h2 id="jmT">Juros do mês</h2>
+            <p id="jmSub"></p>
+          </div>
+          <div class="seg" id="segJm">
+            <button data-f="pend" class="on">A receber</button
+            ><button data-f="all">Todos</button>
+          </div>
+        </div>
+        <div id="jmList"></div>
+      </section>
+      <section class="card">
+        <div class="sh">
+          <div>
+            <h2>Juros recebidos</h2>
+            <p id="hmSub">Histórico guardado no Drive</p>
+          </div>
+          <button id="tgHm" aria-expanded="false">Mostrar</button>
+        </div>
+        <div id="hmBox" hidden>
+          <div class="tools u-mb12">
+            <div class="seg" id="segHm">
+              <button data-m="mes" class="on">Por mês</button
+              ><button data-m="ano">Por ano</button>
+            </div>
+            <div class="seg" id="hmAnos"></div>
+          </div>
+          <div class="hm" id="hm"></div>
+        </div>
+      </section>
+      <section class="card" id="rkCard">
+        <div class="sh">
+          <div>
+            <h2>Juros por cliente</h2>
+            <p id="rkSub">Quem mais rendeu juros</p>
+          </div>
+          <button id="tgRk" aria-expanded="false">Mostrar</button>
+        </div>
+        <div id="rkBox" hidden>
+          <div class="tools u-mb12">
+            <div class="seg" id="segRk">
+              <button data-m="mes">Mês</button
+              ><button data-m="ano" class="on">Ano</button
+              ><button data-m="tudo">Tudo</button>
+            </div>
+            <div class="seg" id="rkAnos"></div>
+            <div class="tools" id="rkMesNav">
+              <button id="rkPrev" aria-label="Mês anterior">
+                <svg
+                  class="ico"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg></button
+              ><b id="rkMesT" class="mes-s"></b
+              ><button id="rkNext" aria-label="Próximo mês">
+                <svg
+                  class="ico"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="st5" id="rkKpi"></div>
+          <div class="rkgrid">
+            <div>
+              <h3 class="rkh">Ranking <small id="rkRankSub"></small></h3>
+              <div id="rkBars"></div>
+            </div>
+            <div>
+              <h3 class="rkh" id="rkColT">Mês a mês</h3>
+              <div class="rkcols" id="rkCols"></div>
+              <div class="rkleg" id="rkLeg"></div>
+              <div id="rkDet"></div>
+            </div>
+          </div>
+          <details id="rkNomes">
+            <summary>Nomes unificados <small id="rkNn"></small></summary>
+            <p class="note note-w">
+              O app junta automaticamente grafias diferentes da mesma pessoa
+              (acento, maiúscula, “Sobre Juros (…)”, “1/2”). Nada é apagado da
+              base: só a forma de agrupar.
+            </p>
+            <div id="rkSug"></div>
+            <div id="rkMap"></div>
+            <button id="rkJuntar" class="u-mt8">
+              Juntar dois nomes
+            </button>
+          </details>
+          <div class="rktip" id="rkTip" hidden></div>
+        </div>
+      </section>
+      <section class="card" id="alCard">
+        <div class="sh">
+          <div>
+            <h2>Recibos de aluguel</h2>
+            <p id="alSub">
+              Inquilino, valor e parcelas ficam salvos · gere o PDF só mudando a
+              data
+            </p>
+          </div>
+          <button id="tgAl" aria-expanded="false">Mostrar</button>
+        </div>
+        <div id="alBox" hidden>
+          <div class="al-ct" id="alCt"></div>
+          <h3 class="rkh u-mt18">Recibos emitidos</h3>
+          <div id="alHist"></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="sh">
+          <div><h2 id="recT">Fixos e parcelados</h2></div>
+          <button id="tgRec" aria-expanded="false">Mostrar</button>
+        </div>
+        <div id="recList" hidden></div>
+      </section>
+    </main>
+
+    <main class="wrap" id="vCart" hidden>
+      <div class="st5 ctk" id="ctKpi" aria-label="Resumo do cartão"></div>
+      <section class="card">
+        <div class="sh">
+          <div>
+            <h2>Meus gastos no cartão</h2>
+            <p>Mês aberto em destaque · toque num mês para abrir</p>
+          </div>
+          <div class="tools">
+            <button id="mbPrev" aria-label="Meses anteriores">
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg></button
+            ><span
+              id="mbRange" class="mes-r"
+            ></span
+            ><button id="mbNext" aria-label="Próximos meses">
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg></button
+            ><button id="mbHoje" hidden>Hoje</button>
+          </div>
+        </div>
+        <div id="mbAviso"></div>
+        <div class="cgrid" id="mbox"></div>
+      </section>
+      <section class="card">
+        <div class="sh">
+          <div class="tools">
+            <button id="ctPrev" aria-label="Mês anterior">
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <h2
+              id="ctMes" class="mes-t"
+            ></h2>
+            <button id="ctNext" aria-label="Próximo mês">
+              <svg
+                class="ico"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg></button
+            ><button id="ctHoje">Hoje</button>
+          </div>
+          <div class="tools">
+            <button id="bPdfCt" title="Gerar PDF resumido de uma pessoa">
+              PDF resumo</button
+            ><button class="pri" id="bCompra">+ Compra</button>
+          </div>
+        </div>
+        <p
+          id="ctSub"
+          class="note note-w u-sub"
+        ></p>
+        <span id="ctT" hidden></span>
+        <div class="tools u-mb12 u-m0">
+          <div class="seg" id="ctSit">
+            <button data-f="" class="on">Tudo</button
+            ><button data-f="sai">Saem no próximo mês</button
+            ><button data-f="fica">Continuam</button
+            ><button data-f="pend">Não pago</button
+            ><button data-f="pg">Pago</button>
+          </div>
+          <select id="ctPes" class="u-wa"></select
+          ><input
+            id="fCt"
+            placeholder="Buscar compra" class="u-w190"
+          /><button id="ctLimpa" hidden>Limpar filtros</button>
+        </div>
+        <div id="ctAviso"></div>
+        <div class="split">
+          <div class="scroll">
+            <table class="stack ctt">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Descrição</th>
+                  <th>Parcela</th>
+                  <th class="n">Valor</th>
+                  <th>Pessoa</th>
+                  <th>PG</th>
+                </tr>
+              </thead>
+              <tbody id="tCt"></tbody>
+              <tfoot id="fCtT"></tfoot>
+            </table>
+          </div>
+          <div>
+            <h3 class="h3s" id="ppCtT">
+              Quanto cada um deve
+            </h3>
+            <div class="pp" id="ppCt"></div>
+            <h3 class="h3s u-h3top">Próximos meses</h3>
+            <p class="note u-m0">
+              Projeção pelas parcelas que faltam
+            </p>
+            <div class="cols" id="prjCt"></div>
+            <div class="leg u-ink" id="prjLeg"></div>
+          </div>
+        </div>
+        <details class="u-mt14">
+          <summary class="u-ptr">
+            Tabela da projeção por pessoa
+          </summary>
+          <div class="scroll"><table class="pv" id="pvCt"></table></div>
+        </details>
+      </section>
+      <section class="card">
+        <div class="sh">
+          <div>
+            <h2>Gastos por ano</h2>
+            <p id="gaSub">Valor Patrick (Santander) de cada mês</p>
+          </div>
+          <button id="tgGa" aria-expanded="false">Mostrar</button>
+        </div>
+        <div id="gaBox" hidden>
+          <div class="tools u-mb12">
+            <div class="seg" id="segGa">
+              <button data-m="mes" class="on">Por mês</button
+              ><button data-m="ano">Por ano</button>
+            </div>
+            <div class="seg" id="gaAnos"></div>
+          </div>
+          <div class="hm" id="ga"></div>
+        </div>
+      </section>
+      <section class="card" id="ucCard">
+        <div class="sh">
+          <div>
+            <h2>Uso do cartão por pessoa</h2>
+            <p id="ucSub">
+              Quanto cada pessoa usou do cartão ao longo do tempo
+            </p>
+          </div>
+          <button id="tgUc" aria-expanded="false">Mostrar</button>
+        </div>
+        <div id="ucBox" hidden>
+          <div class="tools u-mb12">
+            <div class="seg" id="segUc">
+              <button data-m="mes">Mês</button
+              ><button data-m="ano" class="on">Ano</button
+              ><button data-m="tudo">Tudo</button>
+            </div>
+            <div class="seg" id="ucAnos"></div>
+            <div class="tools" id="ucMesNav">
+              <button id="ucPrev" aria-label="Mês anterior">
+                <svg
+                  class="ico"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg></button
+              ><b id="ucMesT" class="mes-s"></b
+              ><button id="ucNext" aria-label="Próximo mês">
+                <svg
+                  class="ico"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+            <div class="seg" id="ucPat">
+              <button data-p="0" class="on">Sem Patrick</button
+              ><button data-p="1">Com Patrick</button>
+            </div>
+          </div>
+          <div class="st5" id="ucKpi"></div>
+          <div class="rkgrid">
+            <div>
+              <h3 class="rkh">Ranking <small id="ucRankSub"></small></h3>
+              <div id="ucBars"></div>
+            </div>
+            <div>
+              <h3 class="rkh" id="ucColT">Mês a mês</h3>
+              <div class="rkcols" id="ucCols"></div>
+              <div class="rkleg" id="ucLeg"></div>
+              <div id="ucDet"></div>
+            </div>
+          </div>
+          <details id="ucNomes">
+            <summary>Nomes unificados <small id="ucNn"></small></summary>
+            <p class="note note-w">
+              O app junta automaticamente grafias diferentes da mesma pessoa
+              (acento, maiúscula, “Elane”, “Pessoal”, “(NÃO MANDAR)”). Compras
+              com dois ou mais nomes (ex.: “Rejane/Elaine”) são divididas em
+              partes iguais, ou pelos valores escritos no nome. Juntar um nome
+              dividido a uma pessoa faz a compra inteira contar só para ela.
+              Nada é apagado da base nem da planilha: só a forma de agrupar.
+            </p>
+            <div id="ucSug"></div>
+            <div id="ucMap"></div>
+            <button id="ucJuntar" class="u-mt8">
+              Juntar dois nomes
+            </button>
+          </details>
+          <div class="rktip" id="ucTip" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="sheet-ov" id="cfgOv" hidden></div>
+    <aside class="sheet" id="cfg" role="dialog" aria-modal="true" aria-labelledby="cfgT" hidden>
+      <div class="sheet-h">
+        <h2 id="cfgT">Configurações</h2>
+        <button type="button" id="cfgX" class="ic2" aria-label="Fechar configurações">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
       </div>
-      <details id="rkNomes"><summary>Nomes unificados <small id="rkNn"></small></summary><p class="note" style="max-width:none">O app junta automaticamente grafias diferentes da mesma pessoa (acento, maiúscula, “Sobre Juros (…)”, “1/2”). Nada é apagado da base: só a forma de agrupar.</p><div id="rkSug"></div><div id="rkMap"></div><button id="rkJuntar" style="margin-top:8px">Juntar dois nomes</button></details>
-      <div class="rktip" id="rkTip" hidden></div>
-    </div>
-  </section>
-  <section class="card" id="alCard">
-    <div class="sh"><div><h2>Recibos de aluguel</h2><p id="alSub">Inquilino, valor e parcelas ficam salvos · gere o PDF só mudando a data</p></div><button id="tgAl" aria-expanded="false">Mostrar</button></div>
-    <div id="alBox" hidden>
-      <div class="al-ct" id="alCt"></div>
-      <h3 class="rkh" style="margin-top:18px">Recibos emitidos</h3>
-      <div id="alHist"></div>
-    </div>
-  </section>
-  <section class="card">
-    <div class="sh"><div><h2 id="recT">Fixos e parcelados</h2></div><button id="tgRec" aria-expanded="false">Mostrar</button></div>
-    <div id="recList" hidden></div>
-  </section>
-</main>
-
-<main class="wrap" id="vCart" hidden>
-  <section class="card" style="margin-top:16px">
-    <div class="sh"><div><h2>Meus gastos no cartão</h2><p>Mês aberto em destaque · toque num mês para abrir</p></div><div class="tools"><button id="mbPrev" aria-label="Meses anteriores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><span id="mbRange" style="min-width:9em;text-align:center;font-weight:600"></span><button id="mbNext" aria-label="Próximos meses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button id="mbHoje" hidden>Hoje</button></div></div>
-    <div id="mbAviso"></div><div class="cgrid" id="mbox"></div>
-  </section>
-  <section class="card">
-    <div class="sh">
-      <div class="tools"><button id="ctPrev" aria-label="Mês anterior"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><h2 id="ctMes" style="min-width:8.5em;text-align:center;font-size:22px"></h2><button id="ctNext" aria-label="Próximo mês"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button id="ctHoje">Hoje</button></div>
-      <div class="tools"><button id="bPdfCt" title="Gerar PDF resumido de uma pessoa">PDF resumo</button><button class="pri" id="bCompra">+ Compra</button></div>
-    </div>
-    <p id="ctSub" class="note" style="max-width:none;margin:-4px 0 10px"></p><span id="ctT" hidden></span>
-    <div class="tools" style="margin:0 0 12px"><div class="seg" id="ctSit"><button data-f="" class="on">Tudo</button><button data-f="sai">Saem no próximo mês</button><button data-f="fica">Continuam</button><button data-f="pend">Não pago</button><button data-f="pg">Pago</button></div><select id="ctPes" style="width:auto"></select><input id="fCt" placeholder="Buscar compra" style="width:190px"><button id="ctLimpa" hidden>Limpar filtros</button></div>
-    <div id="ctAviso"></div>
-    <div class="split">
-      <div class="scroll"><table class="stack ctt"><thead><tr><th>Data</th><th>Descrição</th><th>Parcela</th><th class="n">Valor</th><th>Pessoa</th><th>PG</th></tr></thead><tbody id="tCt"></tbody><tfoot id="fCtT"></tfoot></table></div>
-      <div>
-        <h3 style="font-size:17px;margin-bottom:10px" id="ppCtT">Quanto cada um deve</h3>
-        <div class="pp" id="ppCt"></div>
-        <h3 style="font-size:17px;margin:22px 0 4px">Próximos meses</h3><p class="note" style="margin:0">Projeção pelas parcelas que faltam</p>
-        <div class="cols" id="prjCt"></div><div class="leg" id="prjLeg" style="color:var(--ink)"></div>
+      <div class="sheet-b">
+      <section class="card" id="nuvem">
+        <div class="sh">
+          <div>
+            <h2>Google Drive e backup</h2>
+            <p>Salvamento automático no seu Drive</p>
+          </div>
+        </div>
+        <p id="cloudInfo" class="note note-w"></p>
+        <div class="tools">
+          <button class="pri" id="bDrive">Backup agora</button>
+          <a
+            class="btn"
+            id="lPasta"
+            hidden
+            target="_blank"
+            href="#"
+            >Abrir pasta no Drive</a
+          >
+          <button id="bRest">Restaurar backup</button
+          ><button id="bPin">Senha do app</button
+          ><button id="bConn">Conexão do app</button
+          ><button id="bBaixar">Baixar JSON</button>
+          <button id="bCopy">Copiar dados (JSON)</button>
+          <label class="btn"
+            >Importar JSON<input
+              type="file"
+              id="fImp"
+              accept=".json,application/json"
+              hidden
+          /></label>
+        </div>
+        <p id="driveMsg" class="note note-w"></p>
+      </section>
+      <section class="card" id="cfgCob">
+        <div class="sh">
+          <div>
+            <h2>Datas de cobrança</h2>
+            <p>Antes ficavam fixas no código; agora você ajusta aqui</p>
+          </div>
+          <button id="bCfgDatas">Alterar</button>
+        </div>
+        <div id="cfgDatas" class="kvs"></div>
+      </section>
+      <section class="card" id="cfgExp">
+        <div class="sh">
+          <div>
+            <h2>Exportar para planilha</h2>
+            <p>CSV do mês ou do ano inteiro, pronto para o Imposto de Renda</p>
+          </div>
+          <button id="bCsv2">Exportar CSV</button>
+        </div>
+      </section>
       </div>
+    </aside>
+    <div class="ov" id="ov"><form class="dlg" id="dlg"></form></div>
+    <div class="toast" id="toast">
+      <span id="tMsg"></span><button id="tUndo">Desfazer</button>
     </div>
-    <details style="margin-top:14px"><summary style="cursor:pointer">Tabela da projeção por pessoa</summary><div class="scroll"><table class="pv" id="pvCt"></table></div></details>
-  </section>
-  <section class="card">
-    <div class="sh"><div><h2>Gastos por ano</h2><p id="gaSub">Valor Patrick (Santander) de cada mês</p></div><button id="tgGa" aria-expanded="false">Mostrar</button></div>
-    <div id="gaBox" hidden><div class="tools" style="margin-bottom:12px"><div class="seg" id="segGa"><button data-m="mes" class="on">Por mês</button><button data-m="ano">Por ano</button></div><div class="seg" id="gaAnos"></div></div><div class="hm" id="ga"></div></div>
-  </section>
-  <section class="card" id="ucCard">
-    <div class="sh"><div><h2>Uso do cartão por pessoa</h2><p id="ucSub">Quanto cada pessoa usou do cartão ao longo do tempo</p></div><button id="tgUc" aria-expanded="false">Mostrar</button></div>
-    <div id="ucBox" hidden>
-      <div class="tools" style="margin-bottom:12px"><div class="seg" id="segUc"><button data-m="mes">Mês</button><button data-m="ano" class="on">Ano</button><button data-m="tudo">Tudo</button></div><div class="seg" id="ucAnos"></div><div class="tools" id="ucMesNav"><button id="ucPrev" aria-label="Mês anterior"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><b id="ucMesT" style="min-width:6.5em;text-align:center"></b><button id="ucNext" aria-label="Próximo mês"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div><div class="seg" id="ucPat"><button data-p="0" class="on">Sem Patrick</button><button data-p="1">Com Patrick</button></div></div>
-      <div class="st5" id="ucKpi"></div>
-      <div class="rkgrid">
-        <div><h3 class="rkh">Ranking <small id="ucRankSub"></small></h3><div id="ucBars"></div></div>
-        <div><h3 class="rkh" id="ucColT">Mês a mês</h3><div class="rkcols" id="ucCols"></div><div class="rkleg" id="ucLeg"></div><div id="ucDet"></div></div>
-      </div>
-      <details id="ucNomes"><summary>Nomes unificados <small id="ucNn"></small></summary><p class="note" style="max-width:none">O app junta automaticamente grafias diferentes da mesma pessoa (acento, maiúscula, “Elane”, “Pessoal”, “(NÃO MANDAR)”). Compras com dois ou mais nomes (ex.: “Rejane/Elaine”) são divididas em partes iguais, ou pelos valores escritos no nome. Juntar um nome dividido a uma pessoa faz a compra inteira contar só para ela. Nada é apagado da base nem da planilha: só a forma de agrupar.</p><div id="ucSug"></div><div id="ucMap"></div><button id="ucJuntar" style="margin-top:8px">Juntar dois nomes</button></details>
-      <div class="rktip" id="ucTip" hidden></div>
-    </div>
-  </section>
-</main>
 
-<div class="ov" id="ov"><form class="dlg" id="dlg"></form></div>
-<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
+    <script src="js/icones.js"></script>
+    <script src="js/calculos.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/ui.js"></script>
 
-<script src="js/icones.js"></script>
-<script src="js/app.js"></script>
-<script src="js/ui.js"></script>
+    <script src="js/mx.js"></script>
+    <script src="js/moderno.js"></script>
+    <script src="js/premium.js"></script>
 
-<script src="js/mx.js"></script>
-<script src="js/moderno.js"></script>
-
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-</body>
+    <script>
+      if ("serviceWorker" in navigator && location.protocol === "https:")
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+    </script>
+  </body>
 </html>
