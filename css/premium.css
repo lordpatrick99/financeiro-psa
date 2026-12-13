@@ -1,0 +1,765 @@
+/* =====================================================================
+   Financeiro PSA · camada premium (v23)
+   Carregada por último. Mesma paleta, acabamento mais calmo:
+   superfícies com sombra suave em vez de borda dura, números tabulares,
+   materiais translúcidos na barra inferior, e movimento só onde ajuda
+   (regras das skills de Emil Kowalski: ease-out forte, < 300 ms na UI,
+   nada de animação em ação repetida, hover só com mouse).
+   ===================================================================== */
+
+:root {
+  /* curvas e tempos */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* os tokens antigos passam a usar as mesmas curvas (sem "quique") */
+  --e-out: var(--ease-out);
+  --e-spring: var(--ease-out);
+  --e-io: var(--ease-out);
+  --t-press: 160ms;
+  --t-ui: 200ms;
+
+  /* superfícies */
+  --hair: color-mix(in srgb, var(--ink) 9%, transparent);
+  --hair-2: color-mix(in srgb, var(--ink) 14%, transparent);
+  --sh-1:
+    0 1px 2px light-dark(rgba(16, 24, 40, 0.04), rgba(0, 0, 0, 0.4)),
+    0 1px 3px light-dark(rgba(16, 24, 40, 0.05), rgba(0, 0, 0, 0.3));
+  --sh-2:
+    0 1px 2px light-dark(rgba(16, 24, 40, 0.05), rgba(0, 0, 0, 0.45)),
+    0 12px 32px -16px light-dark(rgba(16, 24, 40, 0.18), rgba(0, 0, 0, 0.7));
+  --warn: light-dark(#b45309, #f0a33a);
+  --r-card: 18px;
+  --r-tile: 14px;
+}
+
+/* ---------- tipografia ---------- */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+.num,
+td.n,
+#hAport,
+.kc > b,
+.st5 b,
+.ind b,
+.hpat b,
+.mr b.v,
+.mr input.v {
+  font-variant-numeric: tabular-nums;
+}
+.hero h1 {
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.kc > b,
+.st5 b,
+.ind b {
+  letter-spacing: -0.015em;
+}
+.sh h2 {
+  letter-spacing: -0.02em;
+}
+.sh p,
+.note {
+  text-wrap: pretty;
+}
+
+/* ---------- botões: resposta no toque, hover só com mouse ---------- */
+button,
+.btn {
+  transition:
+    transform var(--t-press) var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+  border-color: var(--hair-2);
+}
+button:active:not(:disabled),
+.btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  button:not(.pri):not(:disabled):hover,
+  .btn:hover {
+    background-color: color-mix(in srgb, var(--ink) 4%, var(--card));
+  }
+  button.pri:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--acc) 88%, #000);
+  }
+}
+button.pri {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(16, 24, 40, 0.12);
+}
+.btn-rec,
+.btn-desp,
+.btn-emp {
+  color: #fff;
+}
+.btn-rec {
+  background: var(--s1) !important;
+  border-color: var(--s1) !important;
+}
+.btn-desp {
+  background: var(--neg) !important;
+  border-color: var(--neg) !important;
+}
+.btn-emp {
+  background: var(--s4) !important;
+  border-color: var(--s4) !important;
+}
+label.btn {
+  display: inline-flex;
+  align-items: center;
+}
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* ---------- superfícies ---------- */
+section.card {
+  border-color: var(--hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-1);
+  transition: none;
+}
+section.card:hover {
+  box-shadow: var(--sh-1);
+}
+.kp .kc,
+.st5 > div,
+.ind > div {
+  background: var(--card) !important;
+  border: 1px solid var(--hair) !important;
+  border-radius: var(--r-tile);
+  box-shadow: var(--sh-1);
+  transition: none;
+}
+/* a tendência fica no texto e no minigráfico, não no fundo do cartão */
+.kc.up,
+.kc.down {
+  background: var(--card) !important;
+  border-color: var(--hair) !important;
+}
+.kc .dl {
+  font-weight: 500;
+}
+
+/* ---------- cabeçalho: menos botões à vista ---------- */
+.top-l {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.top-r {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+/* Desfazer, Como funciona e Tema ficam no menu ⋯ (Ctrl+Z continua valendo) */
+.no-menu {
+  display: none !important;
+}
+#bMais {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+}
+.top-r > button {
+  width: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+#st {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px 4px 8px;
+  background: color-mix(in srgb, var(--bfg) 6%, transparent);
+}
+.band {
+  border-bottom-color: var(--hair);
+}
+
+/* ---------- herói: Disponível + Patrimônio ---------- */
+.hero .hlbl {
+  letter-spacing: 0.01em;
+}
+.hpat {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 14px 0 0 !important;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  width: fit-content;
+  max-width: 100%;
+}
+.hpat:empty {
+  display: none !important;
+}
+.hpat span {
+  font-size: 13px;
+  color: var(--mute);
+}
+.hpat b {
+  font:
+    600 18px Outfit,
+    Inter,
+    sans-serif;
+  color: var(--ink);
+}
+.hpat em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hpat em.up {
+  color: var(--pos);
+}
+.hpat em.down {
+  color: var(--neg);
+}
+.hchart-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+}
+.hchart-h > span {
+  font-size: 12px;
+  color: var(--mute);
+}
+.hchart-h .per {
+  margin: 0;
+}
+.hchart {
+  margin-top: 6px;
+}
+.hact {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+html.nao-conectado .hchart-h,
+html.nao-conectado .indw,
+html.nao-conectado .hpat {
+  display: none !important;
+}
+
+/* ---------- indicadores de resultado ---------- */
+.indw {
+  margin-top: 22px;
+}
+.indw h2 {
+  font:
+    600 13px Inter,
+    sans-serif;
+  color: var(--mute);
+  letter-spacing: 0.01em;
+  margin: 0 0 8px;
+}
+.ind {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.ind > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.ind > div > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ind b {
+  font:
+    600 20px Outfit,
+    Inter,
+    sans-serif;
+  color: var(--ink);
+  margin-top: 2px;
+}
+.ind small {
+  font-size: 12px;
+  color: var(--mute);
+  line-height: 1.35;
+}
+.ind .late b {
+  color: var(--neg);
+}
+.ind .warn b {
+  color: var(--warn);
+}
+.ind .ok small {
+  color: var(--pos);
+}
+.ind .meter {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  overflow: hidden;
+}
+.ind .meter > div {
+  height: 100%;
+  background: var(--pos);
+  transform-origin: left center;
+  transition: transform 250ms var(--ease-out);
+}
+body[data-v="n"] .indw,
+body[data-v="c"] .indw {
+  display: none;
+}
+html.mx-loading .ind:empty {
+  height: 92px;
+  border-radius: var(--r-tile);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+/* ---------- estados vazios com ação ---------- */
+.vz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 8px;
+  text-align: center;
+}
+.vz p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+}
+td.empty .vz,
+.empty .vz {
+  font-style: normal;
+}
+
+/* ---------- cartão: indicadores no topo e quadros mais leves ---------- */
+.ctk {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0 0;
+}
+.ctk:empty {
+  display: none;
+}
+.ctk .warn b {
+  color: var(--warn);
+}
+.cgrid .mb {
+  border-color: var(--hair);
+  border-radius: var(--r-tile);
+  box-shadow: var(--sh-1);
+}
+.cgrid .mb h4 {
+  background: color-mix(in srgb, var(--ink) 5%, var(--card));
+  color: var(--ink);
+  border-bottom: 1px solid var(--hair);
+}
+.cgrid .mb.cur h4 {
+  background: var(--ink);
+  color: var(--card);
+}
+.mr {
+  border-bottom-color: var(--hair);
+}
+.mr.pat {
+  background: color-mix(in srgb, var(--s2) 9%, var(--card));
+}
+.mr.max {
+  background: color-mix(in srgb, var(--neg) 7%, var(--card));
+}
+.mr.cta {
+  background: color-mix(in srgb, #f2a600 9%, var(--card));
+}
+.mr.rest {
+  background: color-mix(in srgb, var(--pos) 9%, var(--card));
+}
+.mr.rest.neg {
+  background: color-mix(in srgb, var(--neg) 9%, var(--card));
+}
+
+/* ---------- menu ⋯ (agora também no computador) ---------- */
+.menu {
+  border-color: var(--hair);
+  box-shadow: var(--sh-2);
+  border-radius: 14px;
+  min-width: 260px;
+  animation: menuIn 150ms var(--ease-out);
+}
+.menu button span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  text-align: left;
+}
+.menu button small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.menu kbd {
+  font:
+    500 11px Inter,
+    sans-serif;
+  color: var(--mute);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--hair-2);
+}
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--hair);
+  margin: 4px 2px;
+}
+.acts-t {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+.acts-2 {
+  margin-top: 6px !important;
+}
+.acts-2 button {
+  min-height: 64px !important;
+}
+
+/* ---------- Configurações: gaveta lateral (computador) / folha (celular) ---------- */
+.sheet-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.32);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.sheet-ov.on {
+  opacity: 1;
+}
+.sheet {
+  position: fixed;
+  z-index: 41;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(480px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--hair);
+  box-shadow: var(--sh-2);
+  transform: translateX(100%);
+  transition: transform 220ms var(--ease-out);
+}
+.sheet.on {
+  transform: none;
+  transition: transform 320ms var(--ease-drawer);
+}
+.sheet[hidden],
+.sheet-ov[hidden] {
+  display: none;
+}
+.sheet-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(18px + env(safe-area-inset-top)) 20px 12px;
+}
+.sheet-h h2 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.sheet-h button {
+  width: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+.sheet-b {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+}
+.sheet-b section.card {
+  margin: 0 0 12px;
+}
+.sheet-b .tools {
+  flex-wrap: wrap;
+}
+.kvs {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  font-size: 14px;
+}
+.kv span {
+  color: var(--mute);
+}
+@media (max-width: 700px) {
+  .sheet {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 90vh;
+    border-left: 0;
+    border-radius: 22px 22px 0 0;
+    transform: translateY(100%);
+  }
+  .sheet-h {
+    padding-top: 18px;
+  }
+  .sheet-h::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 99px;
+    background: var(--hair-2);
+  }
+}
+
+/* ---------- formulários ---------- */
+.fl.chk {
+  flex-direction: row;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ink);
+}
+.fl.chk input {
+  width: auto;
+}
+.dlg {
+  border: 1px solid var(--hair);
+  box-shadow: var(--sh-2);
+}
+.st5 .pct {
+  display: inline;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* ---------- utilitários (substituem estilos que estavam no HTML) ---------- */
+.u-w220 { width: 220px; }
+.u-w200 { width: 200px; }
+.u-w190 { width: 190px; }
+.u-wa { width: auto; }
+.u-mt8 { margin-top: 8px; }
+.u-mt10 { margin-top: 10px; }
+.u-mt14 { margin-top: 14px; }
+.u-mt18 { margin-top: 18px; }
+.u-mb12 { margin-bottom: 12px; }
+.u-m0 { margin: 0; }
+.u-tb { margin: 6px 0 10px; }
+.u-sub { margin: -4px 0 10px; }
+.u-ptr { cursor: pointer; }
+.u-ink { color: var(--ink); }
+.u-h3top { margin: 22px 0 4px; }
+.note-w { max-width: none; }
+.h3s { font-size: 17px; margin-bottom: 10px; }
+.h3s0 { font-size: 17px; }
+.mes-t { min-width: 8.5em; text-align: center; font-size: 22px; }
+.mes-s { min-width: 6.5em; text-align: center; }
+.mes-r { min-width: 9em; text-align: center; font-weight: 600; }
+.d-rec { background: var(--s1); }
+.d-desp { background: var(--neg); margin-left: 10px; }
+.d-jur { background: var(--s4); margin-left: 10px; }
+.fim { height: 28px; }
+#vNeg > section.card:first-child,
+#vCart > section.card:first-of-type {
+  margin-top: 16px;
+}
+
+/* ---------- movimento que ficou (curto e com propósito) ---------- */
+.ov.on .dlg {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out);
+}
+.ov.mx-closing .dlg,
+.ov.mx-closing {
+  animation-duration: 180ms;
+}
+.toast.on {
+  animation-duration: 400ms;
+  animation-timing-function: ease;
+}
+.toast.mx-closing {
+  animation-duration: 200ms;
+}
+.mx-ind {
+  transition: none !important;
+}
+.mx-open {
+  animation: pFade 220ms var(--ease-out) both !important;
+}
+.mx-swap {
+  animation: pSwap 160ms var(--ease-out) both;
+}
+@keyframes pFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pSwap {
+  from {
+    opacity: 0.35;
+  }
+}
+.mx-up,
+.mx-dn {
+  animation-duration: 900ms;
+}
+.pay.mx-ok,
+.pgb.mx-ok {
+  animation-duration: 360ms;
+}
+html.mx-theme::view-transition-new(root) {
+  animation-duration: 450ms;
+  animation-timing-function: var(--ease-io);
+}
+
+/* ---------- celular ---------- */
+@media (max-width: 700px) {
+  /* barra de abas: material translúcido, o conteúdo passa por baixo */
+  .tabs {
+    background: color-mix(in srgb, var(--card) 84%, transparent) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid var(--hair) !important;
+    box-shadow: none !important;
+  }
+  .top-r > button {
+    width: 34px;
+    min-height: 32px;
+  }
+  #st {
+    padding: 0;
+    background: none;
+  }
+  #st > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .hchart-h > span {
+    display: none;
+  }
+  .hchart-h {
+    justify-content: flex-start;
+  }
+  .ind,
+  .ctk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ind b {
+    font-size: 17px;
+  }
+  .hpat {
+    width: 100%;
+  }
+  button.fab {
+    transition: transform var(--t-press) var(--ease-out);
+  }
+  /* listas no celular: sem rolagem dentro da rolagem (nada fica escondido) */
+  .rola {
+    max-height: none;
+    overflow: visible;
+  }
+  .kc .dl {
+    white-space: nowrap;
+  }
+  .kc .spk {
+    width: 46px;
+  }
+  .fim {
+    height: 96px;
+  }
+}
+@media (max-width: 1000px) and (min-width: 701px) {
+  .ind {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- acessibilidade ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet.on {
+    transition: none;
+  }
+  .mx-swap,
+  .mx-open {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabs {
+    background: var(--card) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --hair: color-mix(in srgb, var(--ink) 30%, transparent);
+    --hair-2: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+}
+/* contraste do texto secundário no tema escuro (#9c9c9c → #a8a8a8) */
+:root[data-theme="dark"] {
+  --mute: #a8a8a8;
+}
+
+/* formulários abertos de dentro de Configurações ficam por cima da gaveta */
+.ov {
+  z-index: 50 !important;
+}
+.toast {
+  z-index: 55 !important;
+}
+.lock {
+  z-index: 60;
+}
+.kv b {
+  white-space: nowrap;
+}
+.sheet-b .sh h2 {
+  font-size: 18px;
+}
+.pad button.t {
+  background: transparent;
+  border-color: transparent;
+}
