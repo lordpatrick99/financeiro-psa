@@ -12,6 +12,7 @@
     let cur = "";
     const ptab = (id, save = true) => {
       if (!ids.includes(id)) return;
+      const prev = cur;
       cur = id;
       ids.forEach((x) => {
         const s = document.getElementById(x);
@@ -23,13 +24,24 @@
         a.classList.toggle("on", on);
         a.setAttribute("aria-selected", on);
         if (on && a.scrollIntoView && nav.scrollWidth > nav.clientWidth)
-          nav.scrollTo({ left: a.offsetLeft - 40 });
+          nav.scrollTo({ left: a.offsetLeft - 40, behavior: "smooth" });
       });
       if (save)
         try {
           localStorage.setItem("fpsa_ptab", id);
         } catch {}
-      // sub-aba troca na hora: é usada muitas vezes por dia, então não anima
+      const s = document.getElementById(id);
+      if (
+        prev &&
+        prev !== id &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        const d = ids.indexOf(id) > ids.indexOf(prev) ? "f" : "b";
+        s.classList.remove("mx-swap-f", "mx-swap-b", "mx-rv");
+        void s.offsetWidth;
+        s.classList.add("mx-swap-" + d, "mx-grow");
+        setTimeout(() => s.classList.remove("mx-swap-" + d, "mx-grow"), 1200);
+      }
     };
     window.ptab = ptab;
     nav.addEventListener("click", (e) => {
