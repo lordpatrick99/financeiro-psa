@@ -894,3 +894,58 @@ html.mx-boot .ind .meter > div {
   font-size: 10.5px;
   color: var(--pos);
 }
+
+/* previsão recolhível: fechada por padrão, abre pela bolinha 🔮 */
+.kp .kc .pv {
+  display: none;
+}
+.kp .kc.pvo .pv {
+  display: flex;
+  animation: pvIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes pvIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.kp .kc .pvb {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 1px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  transition:
+    opacity 0.2s,
+    filter 0.2s,
+    background-color 0.2s,
+    transform 0.2s;
+}
+.kp .kc .pvb:hover,
+.kp .kc .pvb:focus-visible {
+  opacity: 1;
+  filter: none;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.kp .kc .pvb:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  outline-offset: 1px;
+}
+.kp .kc.pvo .pvb {
+  opacity: 1;
+  filter: none;
+  background: color-mix(in srgb, var(--s1, #5b7bd5) 14%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kp .kc.pvo .pv {
+    animation: none;
+  }
+}
