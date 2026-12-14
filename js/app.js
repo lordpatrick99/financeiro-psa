@@ -2974,10 +2974,14 @@
     m.patrick != null && !(m.ded && m.ded.length) && !m.edit
       ? +m.patrick
       : r2((+m.total || 0) - sumL(m.ded));
+  // valor que a Fatura Santander deve ter em Negócios: previsão pelo Máximo até o dia 05,
+  // valor exato da linha Patrick a partir do dia 05 (regra em calculos.js · santAlvo)
+  const santAlvo = (m, k) => (m ? FC.santAlvo(m, k, today(), patOf(m)) : null);
   function syncSant(s, k) {
-    const m = s.cartao.meses[k];
-    if (!m || !+m.total) return "";
-    const v = patOf(m),
+    const m = s.cartao.meses[k] || mesBox(k),
+      a = santAlvo(m, k);
+    if (!a) return "";
+    const v = a.v,
       [y, mm] = k.split("-").map(Number);
     let L = s.lanc.find(
       (l) =>
@@ -3011,6 +3015,18 @@
       else L.ovr[k] = v;
     }
     return "ok";
+  }
+  // mantém a Fatura Santander em Negócios em dia sozinha: mês passado (se ainda não pago),
+  // mês atual e os próximos meses, que vão surgindo com o Máximo herdado do quadro anterior
+  const SANT_MESES = 6;
+  function autoSant() {
+    if (!S || !S.cartao || !canWrite) return false;
+    const antes = JSON.stringify(S.lanc),
+      c = curK();
+    for (let i = -1; i < SANT_MESES; i++) syncSant(S, addM(c, i));
+    if (JSON.stringify(S.lanc) === antes) return false;
+    occVer = null;
+    return true;
   }
   function semearCartao() {
     S.cartao = { ref: curK(), itens: [], meses: {}, fech: {} };
@@ -3266,19 +3282,25 @@
               l.tipo === "d" &&
               lancOcc(l, +kk.slice(0, 4), +kk.slice(5) - 1),
           ),
-          oc = L && lancOcc(L, +kk.slice(0, 4), +kk.slice(5) - 1);
+          oc = L && lancOcc(L, +kk.slice(0, 4), +kk.slice(5) - 1),
+          al = santAlvo(m, kk),
+          regra = !al
+            ? ""
+            : al.modo === "previsao"
+              ? ` · previsão pelo máximo, exato em ${al.dia.slice(8)}/${al.dia.slice(5, 7)}`
+              : " · valor exato do Patrick";
         const syn =
           !oc && kk < curK()
             ? ""
-            : !+m.total
-              ? "Preencha o Total para lançar em Negócios"
+            : !al
+              ? "Preencha o Total ou o Máximo para lançar em Negócios"
               : !oc
                 ? "Ainda não está em Negócios"
                 : oc.pago
                   ? `Negócios: ${brl(oc.valor)} · já pago`
-                  : Math.abs(oc.valor - pat) < 0.005
-                    ? `Negócios: ${brl(oc.valor)} ✓`
-                    : `Negócios: ${brl(oc.valor)} · diferente`;
+                  : Math.abs(oc.valor - al.v) < 0.005
+                    ? `Negócios: ${brl(oc.valor)} ✓${regra}`
+                    : `Negócios: ${brl(oc.valor)} · diferente${regra}`;
         const op = n === 0 || mbOpen.has(kk);
         return `<div class="mb ${n === 0 ? "cur" : "mini"} ${op ? "open" : ""}" data-mk="${kk}"><h4 ${n === 0 ? "" : `class="mbt" role="button" tabindex="0" aria-expanded="${op}" title="${op ? "Recolher" : "Abrir"} ${kLong(kk)}"`}>${kLong(kk)}<small>${kk === base ? "mês aberto" : kk < base ? "fechado" : op ? "▴" : "▾"}</small></h4>
     <div class="mr"><span class="lb">Total</span><input class="v" inputmode="decimal" ${f("total")} value="${mv(m.total)}" placeholder="0,00"><span></span></div>
@@ -5853,6 +5875,7 @@
       queue();
     }
     if (virarMes()) queue();
+    if (autoSant()) queue();
     const sd = mergeSeed();
     $("#bUndo").disabled = true;
     cache();
@@ -5889,6 +5912,12 @@
     // outro aparelho alterou? confere a cada 30 s com a página visível
     setInterval(async () => {
       if (document.hidden || saving || timer) return;
+      // virou o dia 05 com o app aberto? troca a previsão pelo valor exato
+      if (S && autoSant()) {
+        render();
+        queue();
+        return;
+      }
       try {
         const v = await api("versao");
         if (v !== ver && !saving && !timer) await carregar();
@@ -5909,6 +5938,7 @@
         S = norm(JSON.parse(c));
         if (!S.cartao) semearCartao();
         virarMes();
+        autoSant();
         render();
       }
     } catch {}
