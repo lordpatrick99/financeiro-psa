@@ -703,9 +703,8 @@
   }
   /* ---------- previsão de 12 meses nos cartões ---------- */
   // posição do cartão em #kp → posição na série diária e se rende CDI
-  // 0 Total aportado · 1 CDBs · 4 Juros financiando · 5 Balanço C + A
+  // 1 CDBs · 4 Juros financiando · 5 Balanço C + A
   const PV = {
-    0: { s: 0, cdi: null },
     1: { s: 1, cdi: "pctCdb" },
     4: { s: 4, cdi: null },
     5: { s: 5, cdi: "pctCa" },
@@ -764,6 +763,45 @@
       .catch(() => {})
       .finally(() => (selicBusca = false));
   }
+  // quais previsões estão abertas (cartão e "Progressão por ano"): fica salvo no aparelho
+  const PVK = "fpsa_pv_abertos";
+  const pvAb = new Set(
+    (() => {
+      try {
+        return JSON.parse(localStorage.getItem(PVK) || "[]");
+      } catch {
+        return [];
+      }
+    })(),
+  );
+  const pvSalva = () => {
+    try {
+      localStorage.setItem(PVK, JSON.stringify([...pvAb]));
+    } catch {}
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pvt]");
+    if (!b) return;
+    const k = b.dataset.pvt,
+      card = b.closest(".kc"),
+      ab = !pvAb.has(k);
+    ab ? pvAb.add(k) : pvAb.delete(k);
+    pvSalva();
+    card && card.classList.toggle("pvo", ab);
+    b.setAttribute("aria-expanded", ab);
+    b.title = (ab ? "Esconder" : "Ver") + " previsão de 12 meses";
+  });
+  document.addEventListener(
+    "toggle",
+    (e) => {
+      const d = e.target;
+      if (!d.classList || !d.classList.contains("pv-a")) return;
+      const k = "a" + d.dataset.pva;
+      d.open ? pvAb.add(k) : pvAb.delete(k);
+      pvSalva();
+    },
+    true,
+  );
   function prevBloco(i, saldo, o) {
     const pc = { ...FC.PREV_PADRAO, ...((S.cfg && S.cfg.prev) || {}) },
       ap = FC.aporte12(S, o.s, today()),
@@ -790,7 +828,7 @@
     const tip = o.cdi
       ? `Saldo de hoje + aporte médio todo mês (${brl(ap.mes)}), rendendo ${pctTxt(pct, 1)} do CDI. CDI ${pctTxt(cdi)} a.a. (Selic ${pctTxt(sel.v)} − 0,10 p.p.; ${sel.fonte}). IR de ${pctTxt(ir, 1)} já descontado do lucro (${brl(p12.ir)}), sem IOF. Aporte médio = o que entrou menos o que saiu nos últimos 12 meses ÷ 12${hist}.`
       : `Saldo de hoje + aporte médio todo mês (${brl(ap.mes)}), sem rendimento. Aporte médio = o que entrou menos o que saiu nos últimos 12 meses ÷ 12${hist}.`;
-    return `<div class="pv"><div class="pv-h"><p class="pv-l">Em 12 meses<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></p><abbr class="pv-t" title="${esc(tipo)}">${o.cdi ? pctTxt(pct, 1) + " CDI" : "sem CDI"}</abbr></div><strong class="pv-v">${brl(p12.liquido)}</strong><p class="pv-s">Aporte médio <strong>${ap.mes < 0 ? "−" : ""}${brl0(Math.abs(ap.mes))}/mês</strong></p><p class="pv-s">${ganho}${hist ? `<abbr class="pv-n" title="O app guarda o histórico deste item desde ${fdate(ap.desde)}: a média (÷ 12) fica mais precisa com o tempo">*</abbr>` : ""}</p><details class="pv-a"><summary>Progressão por ano</summary><ol>${anos
+    return `<div class="pv"><div class="pv-h"><p class="pv-l">Em 12 meses<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></p><abbr class="pv-t" title="${esc(tipo)}">${o.cdi ? pctTxt(pct, 1) + " CDI" : "sem CDI"}</abbr></div><strong class="pv-v">${brl(p12.liquido)}</strong><p class="pv-s">Aporte médio <strong>${ap.mes < 0 ? "−" : ""}${brl0(Math.abs(ap.mes))}/mês</strong></p><p class="pv-s">${ganho}${hist ? `<abbr class="pv-n" title="O app guarda o histórico deste item desde ${fdate(ap.desde)}: a média (÷ 12) fica mais precisa com o tempo">*</abbr>` : ""}</p><details class="pv-a" data-pva="${i}"${pvAb.has("a" + i) ? " open" : ""}><summary>Progressão por ano</summary><ol>${anos
       .map(
         ([n, r]) =>
           `<li><abbr>${n} ano${n > 1 ? "s" : ""}</abbr><strong>${brl0(r.liquido)}</strong>${o.cdi ? `<em>+${brl0(r.lucro)}</em>` : ""}</li>`,
@@ -881,7 +919,8 @@
     $("#kp").innerHTML = k
       .map(([l, v, bd, tip], i) => {
         const sp = spark(i);
-        return `<div class="kc ${sp.tr}${PV[i] ? " kpv" : ""}"><div class="kh"><span>${l}<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></span>${BD[i] ? `<em class="bdg c-${BC[i]}" title="${esc(bd)}">${BD[i]}</em>` : ""}</div><b>${brl(v)}</b><div class="kf"><small class="dl ${sp.tr}" title="${esc(sp.tit)}">${sp.txt}</small>${sp.svg}</div>${PV[i] ? prevBloco(i, v, PV[i]) : ""}</div>`;
+        const ab = PV[i] && pvAb.has(String(i));
+        return `<div class="kc ${sp.tr}${PV[i] ? " kpv" : ""}${ab ? " pvo" : ""}"><div class="kh"><span>${l}<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i>${PV[i] ? `<button type="button" class="pvb" data-pvt="${i}" aria-expanded="${ab}" aria-label="Previsão de 12 meses" title="${ab ? "Esconder" : "Ver"} previsão de 12 meses">🔮</button>` : ""}</span>${BD[i] ? `<em class="bdg c-${BC[i]}" title="${esc(bd)}">${BD[i]}</em>` : ""}</div><b>${brl(v)}</b><div class="kf"><small class="dl ${sp.tr}" title="${esc(sp.tit)}">${sp.txt}</small>${sp.svg}</div>${PV[i] ? prevBloco(i, v, PV[i]) : ""}</div>`;
       })
       .join("");
     heroChart();
