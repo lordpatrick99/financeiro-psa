@@ -107,3 +107,29 @@ test("Fatura Santander: previsão nunca abaixo do Patrick, e sem máximo vale o 
   assert.deepEqual(FC.santAlvo({ total: 900, max: 0 }, "2027-03", "2027-02-01", 900), { v: 900, modo: "exato", dia: "2027-03-05" });
   assert.equal(FC.santAlvo({ total: 0, max: 0 }, "2027-03", "2027-02-01", 0), null);
 });
+
+test("previsão: sem CDI é saldo + 12 aportes; com CDI desconta 17,5% só do lucro", () => {
+  const a = FC.previsao(1000, 100, 0, 0, 12);
+  assert.equal(a.liquido, 2200);
+  const b = FC.previsao(10000, 0, 0.12, 0.175, 12);
+  assert.equal(b.bruto, 11200);
+  assert.equal(b.liquido, 11200 - 1200 * 0.175);
+  const c = FC.previsao(0, 1000, 0.1365, 0.175, 12);
+  assert.ok(c.liquido > 12000 && c.liquido < 12700);
+});
+
+test("aporte médio: entrada − saída nos últimos 12 meses ÷ 12, com o extrato da B3 antes da série", () => {
+  const S = { serie: { "2026-12-03": [0, 98900, 0, 0, 0, 111400], "2026-12-14": [0, 100900, 0, 0, 0, 120400] } };
+  const cdb = FC.aporte12(S, 1, "2026-12-14");
+  const b3 = FC.B3_MOV.filter((m) => m[0] > "2025-12-14" && m[0] <= "2026-12-03").reduce((s, m) => s + m[1], 0);
+  assert.equal(cdb.total, FC.r2(b3 + 2000));
+  assert.equal(cdb.mes, FC.r2((b3 + 2000) / 12));
+  // retirada reduz a média
+  S.serie["2026-12-14"][5] = 100000;
+  assert.ok(FC.aporte12(S, 5, "2026-12-14").total < FC.aporte12({ serie: { ...S.serie, "2026-12-14": [0, 0, 0, 0, 0, 120400] } }, 5, "2026-12-14").total);
+  // sem extrato B3 (aportado): só a série
+  assert.equal(FC.aporte12({ serie: { "2026-12-03": [239490], "2026-12-14": [246490] } }, 0, "2026-12-14").mes, FC.r2(7000 / 12));
+  // depois de 12 meses o extrato sai da conta
+  const S2 = { serie: { "2026-12-03": [0, 0], "2027-12-10": [0, 5000], "2027-12-20": [0, 6000] } };
+  assert.equal(FC.aporte12(S2, 1, "2027-12-20").total, 6000);
+});
