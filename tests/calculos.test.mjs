@@ -87,3 +87,23 @@ test("CSV usa ponto e vírgula, vírgula decimal e escapa aspas", () => {
   const t = FC.csv([["Descrição", "Valor"], ['Casa "A"; reforma', 1234.5]]);
   assert.equal(t, '﻿Descrição;Valor\r\n"Casa ""A""; reforma";1234,5');
 });
+
+test("Fatura Santander: previsão pelo máximo até o dia 05, exato a partir dele", () => {
+  const m = { total: 1800, max: 5000, contas: [{ v: 700 }, { v: 300 }] };
+  // antes do dia 05 do mês da fatura: Máximo − contas
+  assert.deepEqual(FC.santAlvo(m, "2027-01", "2026-12-20", 1500), { v: 4000, modo: "previsao", dia: "2027-01-05" });
+  assert.equal(FC.santAlvo(m, "2027-01", "2027-01-04", 1500).v, 4000);
+  // dia 05 em diante: valor exato da linha Patrick
+  assert.deepEqual(FC.santAlvo(m, "2027-01", "2027-01-05", 1500), { v: 1500, modo: "exato", dia: "2027-01-05" });
+  assert.equal(FC.santAlvo(m, "2027-01", "2027-02-10", 1500).v, 1500);
+});
+
+test("Fatura Santander: previsão nunca abaixo do Patrick, e sem máximo vale o Patrick", () => {
+  const m = { total: 4800, max: 5000, contas: [{ v: 1000 }] };
+  assert.equal(FC.santAlvo(m, "2027-03", "2027-02-01", 4600).v, 4600);
+  // mês futuro ainda sem Total: só a previsão
+  assert.equal(FC.santAlvo({ total: 0, max: 5000, contas: [{ v: 1000 }] }, "2027-03", "2027-03-10", 0).v, 4000);
+  // sem Máximo: como antes
+  assert.deepEqual(FC.santAlvo({ total: 900, max: 0 }, "2027-03", "2027-02-01", 900), { v: 900, modo: "exato", dia: "2027-03-05" });
+  assert.equal(FC.santAlvo({ total: 0, max: 0 }, "2027-03", "2027-02-01", 0), null);
+});
