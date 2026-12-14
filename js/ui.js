@@ -112,7 +112,7 @@
     c: {
       t: "Cartão",
       b: `<h4>Quadros dos meses</h4><p>O mês aberto fica em destaque à esquerda. Os próximos meses aparecem resumidos: toque no título de um deles para abrir tudo.</p>
- <h4>Tudo editável</h4><p>Toque no valor ou no nome para mudar. <b>Patrick = Total − linhas abaixo dele.</b> A linha Patrick atualiza a despesa <b>"Fatura Santander"</b> do mesmo mês na aba Negócios.</p>
+ <h4>Tudo editável</h4><p>Toque no valor ou no nome para mudar. <b>Patrick = Total − linhas abaixo dele.</b> A despesa <b>"Fatura Santander"</b> do mesmo mês na aba Negócios segue o quadro: <b>até o dia 05</b> ela mostra a previsão pelo <b>Máximo</b> (Máximo − contas, nunca menos que o Patrick já lançado); <b>a partir do dia 05</b> passa ao valor exato da linha Patrick. Os próximos meses entram sozinhos com o Máximo herdado.</p>
  <h4>Termômetro do limite</h4><p>Patrick + contas comparado com o Máximo: <b>verde</b> até 70%, <b>amarelo</b> até 90%, <b>vermelho</b> acima disso.</p>
  <h4>Compras e pessoas</h4><p>Toque na etiqueta colorida de uma pessoa para ver só as compras dela; toque de novo para tirar o filtro. Em "Quanto cada um deve", toque no <b>○</b> para registrar o que a pessoa pagou (tudo ou uma parte).</p>
  <h4>Projeção</h4><p>Os próximos meses são calculados pelas parcelas que faltam de cada compra.</p>`,
