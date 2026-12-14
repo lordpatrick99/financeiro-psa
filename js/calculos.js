@@ -230,6 +230,27 @@
     return { receitas: r2(r), despesas: r2(d), resultado: r2(r - d) };
   }
 
+  /* ---------- Fatura Santander em Negócios ----------
+   * Antes do dia 05 do mês da fatura, Negócios mostra a previsão pelo Máximo do quadro
+   * do cartão (Máximo − contas, que é o que sobra para o Patrick quando o máximo é todo usado),
+   * nunca abaixo do Patrick já lançado. A partir do dia 05, passa a valer o valor exato da
+   * linha Patrick (se o Total do mês já estiver preenchido). Sem Máximo, vale o Patrick, como antes.
+   * m: quadro do mês · k: "aaaa-mm" · hoje: "aaaa-mm-dd" · pat: valor da linha Patrick. */
+  const SANT_DIA = 5;
+  function santAlvo(m, k, hoje, pat) {
+    if (!m) return null;
+    const temPat = !!(+m.total || m.patrick != null),
+      max = +m.max || 0,
+      dia = k + "-" + pad(SANT_DIA);
+    if (temPat && hoje >= dia) return { v: r2(+pat || 0), modo: "exato", dia };
+    if (max) {
+      const prev = r2(max - sum(m.contas || [], (c) => +c.v));
+      return { v: r2(Math.max(prev, temPat ? +pat || 0 : 0)), modo: "previsao", dia };
+    }
+    if (temPat) return { v: r2(+pat || 0), modo: "exato", dia };
+    return null;
+  }
+
   /* ---------- exportação CSV (Excel em português: ponto e vírgula) ---------- */
   const csvCel = (v) => {
     if (typeof v === "number") return String(r2(v)).replace(".", ",");
@@ -260,6 +281,8 @@
     carteira,
     fluxo,
     csv,
+    SANT_DIA,
+    santAlvo,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = FC;
   else root.FC = FC;
