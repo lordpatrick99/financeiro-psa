@@ -232,7 +232,7 @@
 
   /* ---------- Fatura Santander em Negócios ----------
    * Antes do dia 05 do mês da fatura, Negócios mostra a previsão pelo Máximo do quadro
-   * do cartão (Máximo − contas, que é o que sobra para o Patrick quando o máximo é todo usado),
+   * do cartão (o Máximo inteiro: contas fixas, gasolina e afins já estão dentro dele),
    * nunca abaixo do Patrick já lançado. A partir do dia 05, passa a valer o valor exato da
    * linha Patrick (se o Total do mês já estiver preenchido). Sem Máximo, vale o Patrick, como antes.
    * m: quadro do mês · k: "aaaa-mm" · hoje: "aaaa-mm-dd" · pat: valor da linha Patrick. */
@@ -244,8 +244,7 @@
       dia = k + "-" + pad(SANT_DIA);
     if (temPat && hoje >= dia) return { v: r2(+pat || 0), modo: "exato", dia };
     if (max) {
-      const prev = r2(max - sum(m.contas || [], (c) => +c.v));
-      return { v: r2(Math.max(prev, temPat ? +pat || 0 : 0)), modo: "previsao", dia };
+      return { v: r2(Math.max(max, temPat ? +pat || 0 : 0)), modo: "previsao", dia };
     }
     if (temPat) return { v: r2(+pat || 0), modo: "exato", dia };
     return null;
