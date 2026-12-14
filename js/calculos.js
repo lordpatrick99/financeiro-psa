@@ -250,6 +250,71 @@
     return null;
   }
 
+
+  /* ---------- previsão de 12 meses (CDBs, C+A, aportado, juros financiando) ---------- */
+  // Movimentos líquidos do extrato da B3 (13/12/2025 a 03/12/2026), antes do app
+  // começar a guardar a série diária. [data, CDBs (Santander/Nubank/Inter), C+A (C6)].
+  // Valores negativos são resgates. Saem da conta sozinhos depois de 12 meses.
+  const B3_MOV = [["2025-12-24",0,-615.96],["2025-12-26",0,500],["2026-02-18",0,-118.06],["2026-02-20",0,2000],["2026-03-04",0,700],["2026-03-20",0,4000],["2026-03-30",0,-3085.98],["2026-04-06",0,700],["2026-04-07",0,4290],["2026-04-16",0,1300],["2026-04-17",0,1500],["2026-04-20",0,2500],["2026-05-05",0,1570],["2026-05-07",0,700],["2026-05-20",0,2500],["2026-05-27",0,2500],["2026-06-01",0,-9269.89],["2026-06-03",0,3800],["2026-06-05",0,2260],["2026-06-19",0,700],["2026-07-01",0,1800],["2026-07-03",0,4260],["2026-07-15",0,-3814.25],["2026-07-17",0,800],["2026-07-20",0,6400],["2026-07-31",0,1660],["2026-08-03",0,140],["2026-08-05",0,1560],["2026-08-06",0,5720],["2026-08-21",0,200],["2026-08-27",0,-40963.55],["2026-08-31",42000,0],["2026-09-03",1100,0],["2026-09-04",1200,0],["2026-09-08",0,1560],["2026-09-09",4900,700],["2026-09-15",0,-1004.3],["2026-09-16",0,-502.42],["2026-09-21",0,1500],["2026-09-22",800,0],["2026-09-28",0,250],["2026-10-01",0,-51.14],["2026-10-05",0,1247.81],["2026-10-07",0,700],["2026-10-20",5000,0],["2026-10-21",2000,0],["2026-10-22",0,100],["2026-10-27",0,600],["2026-10-29",0,400],["2026-10-30",0,400],["2026-11-03",3000,840],["2026-11-05",0,619.39],["2026-11-06",5000,0],["2026-11-09",170,3900],["2026-11-17",-170.52,0],["2026-11-18",0,-101.75],["2026-11-19",2000,-303.33],["2026-11-24",0,-14698.96],["2026-11-25",-15038.8,14601],["2026-11-26",0,600],["2026-11-27",0,200],["2026-11-30",21000,0],["2026-12-03",0,800]];
+  // posição na série diária (S.serie) → coluna do extrato B3
+  const B3_COL = { 1: 1, 5: 2 };
+  const PREV_PADRAO = {
+    selic: 0.1375, // Selic meta vigente (Copom 09/12/2026); o app tenta atualizar sozinho
+    pctCdb: 1, // CDBs: 100% do CDI
+    pctCa: 1.015, // Balanço C+A: 101,5% do CDI
+    ir: 0.175, // IR sobre o lucro
+  };
+  const dMenos = (d, n) => {
+    const x = new Date(d + "T12:00:00Z");
+    x.setUTCDate(x.getUTCDate() - n);
+    return x.toISOString().slice(0, 10);
+  };
+  // CDI anual a partir da Selic meta: o CDI fica 0,10 p.p. abaixo dela
+  const cdiDe = (selic) => Math.max(0, selic - 0.001);
+  // quanto entrou (líquido de retiradas) num item nos últimos 12 meses
+  function aporte12(S, i, hoje) {
+    const ser = (S && S.serie) || {},
+      ks = Object.keys(ser)
+        .filter((k) => Array.isArray(ser[k]) && typeof ser[k][i] === "number")
+        .sort(),
+      ini = dMenos(hoje, 365);
+    let total = 0,
+      desde = ks[0] || hoje;
+    if (ks.length) {
+      const base = ks.filter((k) => k <= ini).pop() || ks[0],
+        fim = ks.filter((k) => k <= hoje).pop() || ks[ks.length - 1];
+      total += ser[fim][i] - ser[base][i];
+      if (base <= ini) desde = ini;
+    }
+    // antes da série existir, usa o extrato da B3 (só CDBs e C+A)
+    const col = B3_COL[i];
+    if (col && (!ks.length || ks[0] > ini)) {
+      const ate = ks[0] || hoje;
+      B3_MOV.forEach((m) => {
+        if (m[0] > ini && m[0] <= ate) total += m[col];
+      });
+      desde = ini;
+    }
+    return { total: r2(total), mes: r2(total / 12), desde };
+  }
+  // saldo hoje + aporte médio no fim de cada mês, rendendo pctCdi do CDI;
+  // o IR (ir) sai só do lucro. Sem taxa (aa = 0) é só a soma dos aportes.
+  function previsao(saldo, aporteMes, aa, ir, meses = 12) {
+    const i = aa > 0 ? Math.pow(1 + aa, 1 / 12) - 1 : 0;
+    let bruto = +saldo || 0;
+    for (let m = 0; m < meses; m++) bruto = bruto * (1 + i) + (+aporteMes || 0);
+    const investido = (+saldo || 0) + (+aporteMes || 0) * meses,
+      lucro = Math.max(0, bruto - investido),
+      irV = lucro * (ir || 0);
+    return {
+      bruto: r2(bruto),
+      liquido: r2(bruto - irV),
+      investido: r2(investido),
+      lucro: r2(lucro - irV),
+      ir: r2(irV),
+    };
+  }
+
   /* ---------- exportação CSV (Excel em português: ponto e vírgula) ---------- */
   const csvCel = (v) => {
     if (typeof v === "number") return String(r2(v)).replace(".", ",");
@@ -282,6 +347,11 @@
     csv,
     SANT_DIA,
     santAlvo,
+    B3_MOV,
+    PREV_PADRAO,
+    cdiDe,
+    aporte12,
+    previsao,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = FC;
   else root.FC = FC;

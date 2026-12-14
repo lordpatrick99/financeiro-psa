@@ -701,8 +701,105 @@
       )
       .join("");
   }
+  /* ---------- previsão de 12 meses nos cartões ---------- */
+  // posição do cartão em #kp → posição na série diária e se rende CDI
+  // 0 Total aportado · 1 CDBs · 4 Juros financiando · 5 Balanço C + A
+  const PV = {
+    0: { s: 0, cdi: null },
+    1: { s: 1, cdi: "pctCdb" },
+    4: { s: 4, cdi: null },
+    5: { s: 5, cdi: "pctCa" },
+  };
+  const brl0 = (v) =>
+    (+v || 0).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+      maximumFractionDigits: 0,
+    });
+  const pctTxt = (v, d = 2) =>
+    (v * 100).toLocaleString("pt-BR", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: d,
+    }) + "%";
+  // Selic vigente: busca no Banco Central (série 432, Selic meta) uma vez por dia
+  const SELIC_K = "fpsa_selic";
+  const selicCache = () => {
+    try {
+      return JSON.parse(localStorage.getItem(SELIC_K) || "null");
+    } catch {
+      return null;
+    }
+  };
+  function selicAtual() {
+    const c = selicCache(),
+      man = S && S.cfg && S.cfg.prev && +S.cfg.prev.selic;
+    if (man) return { v: man, fonte: "definida em Configurações" };
+    if (c && c.v > 0) return { v: c.v, fonte: `Banco Central · ${c.d}` };
+    return { v: FC.PREV_PADRAO.selic, fonte: "Copom 09/12/2026" };
+  }
+  let selicBusca = false;
+  function selicAtualizar() {
+    const c = selicCache();
+    if (selicBusca || (c && c.t === today())) return;
+    selicBusca = true;
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    ctl && setTimeout(() => ctl.abort(), 8000);
+    fetch(
+      "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
+      ctl ? { signal: ctl.signal } : {},
+    )
+      .then((r) => r.json())
+      .then((j) => {
+        const v = num(j && j[0] && j[0].valor) / 100;
+        if (!(v > 0.01 && v < 0.5)) return;
+        const novo = v !== (c && c.v);
+        try {
+          localStorage.setItem(
+            SELIC_K,
+            JSON.stringify({ v, d: j[0].data, t: today() }),
+          );
+        } catch {}
+        if (novo && S) render();
+      })
+      .catch(() => {})
+      .finally(() => (selicBusca = false));
+  }
+  function prevBloco(i, saldo, o) {
+    const pc = { ...FC.PREV_PADRAO, ...((S.cfg && S.cfg.prev) || {}) },
+      ap = FC.aporte12(S, o.s, today()),
+      sel = selicAtual(),
+      cdi = FC.cdiDe(sel.v),
+      pct = o.cdi ? +pc[o.cdi] || 1 : 0,
+      aa = o.cdi ? cdi * pct : 0,
+      ir = o.cdi ? pc.ir : 0,
+      p12 = FC.previsao(saldo, ap.mes, aa, ir, 12),
+      anos = [1, 2, 3, 5, 10].map((n) => [
+        n,
+        FC.previsao(saldo, ap.mes, aa, ir, n * 12),
+      ]);
+    const hist =
+      ap.desde > dAdd(today(), -360)
+        ? ` · histórico desde ${fdate(ap.desde).slice(0, 5)}`
+        : "";
+    const tipo = o.cdi
+      ? `${pctTxt(pct, 1)} do CDI`
+      : "sem rendimento";
+    const ganho = o.cdi
+      ? `<em class="${p12.lucro >= 0 ? "up" : "down"}">+${brl0(p12.lucro)}</em> líquido`
+      : `<em class="${ap.mes >= 0 ? "up" : "down"}">${ap.mes >= 0 ? "+" : "−"}${brl0(Math.abs(ap.mes * 12))}</em> em aportes`;
+    const tip = o.cdi
+      ? `Saldo de hoje + aporte médio todo mês (${brl(ap.mes)}), rendendo ${pctTxt(pct, 1)} do CDI. CDI ${pctTxt(cdi)} a.a. (Selic ${pctTxt(sel.v)} − 0,10 p.p.; ${sel.fonte}). IR de ${pctTxt(ir, 1)} já descontado do lucro (${brl(p12.ir)}), sem IOF. Aporte médio = o que entrou menos o que saiu nos últimos 12 meses ÷ 12${hist}.`
+      : `Saldo de hoje + aporte médio todo mês (${brl(ap.mes)}), sem rendimento. Aporte médio = o que entrou menos o que saiu nos últimos 12 meses ÷ 12${hist}.`;
+    return `<div class="pv"><div class="pv-h"><p class="pv-l">Em 12 meses<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></p><abbr class="pv-t" title="${esc(tipo)}">${o.cdi ? pctTxt(pct, 1) + " CDI" : "sem CDI"}</abbr></div><strong class="pv-v">${brl(p12.liquido)}</strong><p class="pv-s">Aporte médio <strong>${ap.mes < 0 ? "−" : ""}${brl0(Math.abs(ap.mes))}/mês</strong></p><p class="pv-s">${ganho}${hist ? `<abbr class="pv-n" title="O app guarda o histórico deste item desde ${fdate(ap.desde)}: a média (÷ 12) fica mais precisa com o tempo">*</abbr>` : ""}</p><details class="pv-a"><summary>Progressão por ano</summary><ol>${anos
+      .map(
+        ([n, r]) =>
+          `<li><abbr>${n} ano${n > 1 ? "s" : ""}</abbr><strong>${brl0(r.liquido)}</strong>${o.cdi ? `<em>+${brl0(r.lucro)}</em>` : ""}</li>`,
+      )
+      .join("")}</ol></details></div>`;
+  }
   function render() {
     if (!S) return;
+    selicAtualizar();
     const c = calc(),
       pc = Math.round(S.taxa * 100);
     $("#hAport").textContent = brl(c.banco);
@@ -784,7 +881,7 @@
     $("#kp").innerHTML = k
       .map(([l, v, bd, tip], i) => {
         const sp = spark(i);
-        return `<div class="kc ${sp.tr}"><div class="kh"><span>${l}<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></span>${BD[i] ? `<em class="bdg c-${BC[i]}" title="${esc(bd)}">${BD[i]}</em>` : ""}</div><b>${brl(v)}</b><div class="kf"><small class="dl ${sp.tr}" title="${esc(sp.tit)}">${sp.txt}</small>${sp.svg}</div></div>`;
+        return `<div class="kc ${sp.tr}${PV[i] ? " kpv" : ""}"><div class="kh"><span>${l}<i class="inf" tabindex="0" role="note" aria-label="${esc(tip)}" data-tip="${esc(tip)}">i</i></span>${BD[i] ? `<em class="bdg c-${BC[i]}" title="${esc(bd)}">${BD[i]}</em>` : ""}</div><b>${brl(v)}</b><div class="kf"><small class="dl ${sp.tr}" title="${esc(sp.tit)}">${sp.txt}</small>${sp.svg}</div>${PV[i] ? prevBloco(i, v, PV[i]) : ""}</div>`;
       })
       .join("");
     heroChart();
