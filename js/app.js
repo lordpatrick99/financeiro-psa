@@ -703,10 +703,9 @@
   }
   /* ---------- previsão de 12 meses nos cartões ---------- */
   // posição do cartão em #kp → posição na série diária e se rende CDI
-  // 1 CDBs · 4 Juros financiando · 5 Balanço C + A
+  // 1 CDBs · 5 Balanço C + A
   const PV = {
     1: { s: 1, cdi: "pctCdb" },
-    4: { s: 4, cdi: null },
     5: { s: 5, cdi: "pctCa" },
   };
   const brl0 = (v) =>
