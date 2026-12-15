@@ -3172,27 +3172,84 @@
     if (C && !C.mbBase) C.mbBase = C.ref;
     if (!C || C.ref >= cur) return false;
     while (C.ref < cur) {
-      C.fech[C.ref] = porPessoa(C.ref);
-      C.hist = C.hist || {};
-      if (!C.hist[C.ref])
-        C.hist[C.ref] = itensMes(C.ref).map((i) => [
-          i.pessoa || "",
-          r2(+i.valor || 0),
-          i.desc || "",
-          i.pn > 1 ? i.pAt + "/" + i.pn : "Única",
-          i.data || "",
-        ]);
-      const n0 = C.itens.length;
-      C.itens = C.itens
-        .filter((i) => i.pa < i.pn)
-        .map((i) => ({ ...i, pa: i.pa + 1, pg: false }));
+      const n = fecharCtMes(C);
       S.historico.unshift({
         t: Date.now(),
-        txt: `Cartão: virou para ${kLabel(addM(C.ref, 1))}, ${n0 - C.itens.length} compras encerradas saíram da tabela`,
+        txt: `Cartão: virou para ${kLabel(C.ref)}, ${n} compras encerradas saíram da tabela`,
       });
-      C.ref = addM(C.ref, 1);
     }
     return true;
+  }
+  // fecha o mês aberto do cartão (C.ref) e passa para o seguinte; devolve quantas compras acabaram
+  function fecharCtMes(C) {
+    const its = itensMes(C.ref);
+    C.fech[C.ref] = porPessoa(C.ref);
+    C.hist = C.hist || {};
+    if (!C.hist[C.ref])
+      C.hist[C.ref] = its.map((i) => [
+        i.pessoa || "",
+        r2(+i.valor || 0),
+        i.desc || "",
+        i.pn > 1 ? i.pAt + "/" + i.pn : "Única",
+        i.data || "",
+      ]);
+    // crédito que cobriu a fatura deste mês é consumido (não passa para o próximo)
+    if (C.cred) {
+      const tot = {},
+        pg = {};
+      its.forEach((i) => {
+        const n = i.pessoa;
+        tot[n] = (tot[n] || 0) + (+i.valor || 0);
+        if (i.pg) pg[n] = (pg[n] || 0) + (+i.valor || 0);
+      });
+      Object.keys(C.cred).forEach((n) => {
+        if (!(n in tot)) return;
+        const r = r2(C.cred[n] - Math.max(0, tot[n] - (pg[n] || 0)));
+        if (r > 0.005) C.cred[n] = r;
+        else delete C.cred[n];
+      });
+    }
+    const n0 = C.itens.length;
+    C.itens = C.itens
+      .filter((i) => i.pa < i.pn)
+      .map((i) => ({ ...i, pa: i.pa + 1, pg: false }));
+    if (C.mbBase === C.ref) C.mbBase = addM(C.ref, 1);
+    C.ref = addM(C.ref, 1);
+    return n0 - C.itens.length;
+  }
+  // situação de pagamento do mês aberto: quanto falta no total e por quantas pessoas
+  function ctFalta() {
+    const C = S.cartao,
+      its = itensMes(C.ref),
+      tot = {},
+      pg = {};
+    its.forEach((i) => {
+      const n = i.pessoa;
+      tot[n] = (tot[n] || 0) + (+i.valor || 0);
+      if (i.pg) pg[n] = (pg[n] || 0) + (+i.valor || 0);
+    });
+    let falta = 0,
+      pes = 0;
+    Object.keys(tot).forEach((n) => {
+      const f = tot[n] - (pg[n] || 0) - ((C.cred || {})[n] || 0);
+      if (f > 0.005) {
+        falta += f;
+        pes++;
+      }
+    });
+    return { n: its.length, falta: r2(falta), pes };
+  }
+  // tudo pago no mês aberto? fecha sozinho e vai para o próximo (Desfazer volta)
+  function autoFecharCt() {
+    if (!S || !S.cartao) return;
+    const st = ctFalta();
+    if (!st.n || st.falta > 0.005) return;
+    const k = S.cartao.ref;
+    ctOff = 0;
+    mutate(
+      `Cartão: tudo pago em ${kLong(k)} · mês fechado, agora em ${kLong(addM(k, 1))}`,
+      (s) => fecharCtMes(s.cartao),
+    );
   }
   const mbOpen = new Set(),
     alxOpen = new Set();
@@ -3296,6 +3353,15 @@
     $("#ctMes").textContent = kLong(k);
     $("#ctPrev").disabled = ctOff <= 0;
     $("#ctHoje").hidden = ctOff === 0;
+    {
+      const st = ctFalta(),
+        b = $("#bFechaCt");
+      b.textContent = "Fechar " + MES[+C.ref.slice(5) - 1].toLowerCase();
+      b.title =
+        st.falta > 0.005
+          ? `Fechar ${kLong(C.ref)} e passar para ${kLong(addM(C.ref, 1))} · ainda faltam ${brl(st.falta)}`
+          : `Fechar ${kLong(C.ref)} e passar para ${kLong(addM(C.ref, 1))} · tudo pago`;
+    }
     const tot = its.reduce((s, i) => s + (+i.valor || 0), 0),
       pg = its.filter((i) => i.pg).reduce((s, i) => s + (+i.valor || 0), 0),
       sai = its.filter((i) => i.pAt >= i.pn);
@@ -5008,6 +5074,33 @@
     });
     pdfOut(P, `Cartao ${slugP(p)} ${k}.pdf`);
   }
+  $("#bFechaCt").onclick = () => {
+    if (!need() || !S.cartao) return;
+    const C = S.cartao,
+      k = C.ref,
+      prox = addM(k, 1),
+      st = ctFalta(),
+      sai = itensMes(k).filter((i) => i.pAt >= i.pn).length;
+    form(
+      `Fechar ${kLong(k)}?`,
+      [],
+      () => {
+        ctOff = 0;
+        mutate(
+          `Cartão: ${kLong(k)} fechado · agora em ${kLong(prox)}`,
+          (s) => fecharCtMes(s.cartao),
+        );
+      },
+      {
+        ok: "Fechar mês",
+        info:
+          (st.falta > 0.005
+            ? `Atenção: ainda faltam ${brl(st.falta)} de ${st.pes} pessoa${st.pes > 1 ? "s" : ""}. Ao fechar, as compras de ${MES[+prox.slice(5) - 1].toLowerCase()} começam como não pagas. `
+            : `Tudo pago em ${kLong(k)}. `) +
+          `A tabela passa para ${kLong(prox)}: as parcelas avançam${sai ? ` e ${sai} compra${sai > 1 ? "s" : ""} que terminaram saem` : ""}. ${kLong(k)} fica guardado no histórico e no PDF resumo. Se fechar sem querer, toque em Desfazer.`,
+      },
+    );
+  };
   $("#bPdfCt").onclick = () => {
     if (!need() || !S.cartao) return;
     loadPdf().catch(() => {});
@@ -5265,14 +5358,17 @@
           { k: "v", label: "Valor pago (se foi uma parte)", type: "money" },
         ],
         (o) => {
-          if (o.modo === "tudo")
-            return mutate(`${p}: pagou tudo (${brl(falta)})`, (s) => {
+          if (o.modo === "tudo") {
+            mutate(`${p}: pagou tudo (${brl(falta)})`, (s) => {
               const ids = new Set(its.map((i) => i.id));
               s.cartao.itens.forEach((i) => {
                 if (ids.has(i.id)) i.pg = true;
               });
               if (s.cartao.cred) delete s.cartao.cred[p];
             });
+            setTimeout(autoFecharCt, 700);
+            return;
+          }
           if (!(o.v > 0)) {
             toast("Informe o valor pago.");
             return;
@@ -5293,6 +5389,7 @@
             if (c > 0.005) s.cartao.cred[p] = c;
             else delete s.cartao.cred[p];
           });
+          setTimeout(autoFecharCt, 700);
         },
         {
           ok: "Confirmar",
@@ -5335,11 +5432,14 @@
       renderCart();
       return;
     }
-    if (a === "ctPg" && I)
+    if (a === "ctPg" && I) {
+      const marcou = !I.pg;
       mutate(`${I.desc} (${I.pessoa}) ${I.pg ? "desmarcado" : "pago"}`, (s) => {
         const x = s.cartao.itens.find((y) => y.id === id);
         x.pg = !x.pg;
       });
+      if (marcou) setTimeout(autoFecharCt, 700);
+    }
     if (a === "ctEd" && I)
       form(
         "Editar compra",
