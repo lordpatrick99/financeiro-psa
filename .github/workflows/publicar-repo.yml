@@ -1,7 +1,6 @@
 name: Publicar do repositório
 # Publica o site direto do que está no repositório a cada commit na main.
-# Testa os cálculos antes; se algum teste falhar, nada é publicado.
-# O workflow "Publicar app" (zip do Drive) continua funcionando igual.
+# Testa os cálculos e a tela antes; se algum teste falhar, nada é publicado.
 on:
   push:
     branches: [main]
@@ -35,6 +34,11 @@ jobs:
           node-version: 20
       - name: Testar os cálculos
         run: node --test tests/calculos.test.mjs
+      - name: Testar a tela (abre o app e passa pelas 3 abas)
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          node --test tests/tela.test.mjs
       - name: Montar site
         run: |
           mkdir -p site
