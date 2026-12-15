@@ -11,10 +11,13 @@ Financeiro PSA · app (PWA) de Patrick Alencar
 - `fonts/` · Inter e Outfit (OFL), servidas pelo próprio site
 - `sw.js` · abre o app na hora e sem internet; avisa quando há versão nova
 - `tests/calculos.test.mjs` · testes dos cálculos de dinheiro
+- `tests/tela.test.mjs` · abre o app num navegador, passa pelas 3 abas e falha se aparecer erro
 
 ## Testes
 ```
 node --test tests/calculos.test.mjs
+npm install --no-save playwright@1 && npx playwright install chromium
+node --test tests/tela.test.mjs
 ```
 
 ## Datas de cobrança
@@ -22,5 +25,5 @@ O mês em que os juros começam e o mês a partir do qual o app procura atrasos 
 (`financeiro-psa-db.json`) e são alterados em **⋯ › Configurações › Datas de cobrança**. Sem `cfg`, valem jan/2027 e dez/2026.
 
 ## Publicação
-Cada commit na `main` que mexe nesses arquivos roda os testes e publica sozinho (workflow **Publicar do repositório**),
+Cada commit na `main` que mexe nesses arquivos roda os testes (cálculos e tela) e publica sozinho (workflow **Publicar do repositório**),
 carimbando a versão no `sw.js`.
