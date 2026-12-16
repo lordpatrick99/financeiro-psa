@@ -62,7 +62,7 @@ before(async () => {
     })
     .listen(0);
   url = `http://localhost:${srv.address().port}/`;
-  nav = await chromium.launch();
+  nav = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
   // sem internet: só o próprio site responde
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -108,6 +108,7 @@ test("cartão: pagar tudo fecha o mês sozinho", async () => {
 
 test("AlenPay: simula, cadastra cliente, fecha contrato e recebe parcela", async () => {
   await pag.click('button[data-v="a"]');
+  if (await pag.isHidden("#apSimBox")) await pag.click("#tgApSim"); // simulador começa recolhido
   await pag.fill("#apValor", "10.000,00");
   await pag.fill("#apTaxa", "3");
   await pag.fill("#apN", "12");
@@ -126,6 +127,8 @@ test("AlenPay: simula, cadastra cliente, fecha contrato e recebe parcela", async
   await pag.click("#dlg button.pri");
   await pag.waitForTimeout(300);
   assert.match(await pag.textContent("#apCtr"), /1 de 12 pagas/);
+  assert.equal(await pag.isHidden("#apTopC"), false); // KPIs do contrato no topo
+  assert.match(await pag.textContent("#apCKpi"), /Juros já recebidos/);
   await pag.click('#apModo button[data-m="cart"]');
   await pag.click('#apNx button[data-n="5"]');
   assert.match(await pag.textContent("#apRes"), /5x no cartão/);
