@@ -86,6 +86,8 @@
     ["#nDesp", "down", "d", "Despesa", "aba Negócios", "n"],
     ["#nEmp", "hand", "e", "Empréstimo", "com juros mensais", "n"],
     ["#bCompra", "card", "", "Compra no cartão", "fatura do mês aberto", "c"],
+    ["#apFechar", "hand", "e", "Fechar contrato", "da simulação atual", "a"],
+    ["#apNovoCli", "plus", "", "Cliente", "cadastro AlenPay", "a"],
   ];
   const fab = document.createElement("button");
   fab.type = "button";

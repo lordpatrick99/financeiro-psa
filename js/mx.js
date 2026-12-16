@@ -61,7 +61,7 @@
   $$("#tabs, .seg").forEach(slider);
 
   /* ---------- troca de tela com direção ---------- */
-  const ORD = { p: 0, n: 1, c: 2 };
+  const ORD = { p: 0, n: 1, c: 2, a: 3 };
   const tabs = $("#tabs"),
     tabH = tabs && tabs.onclick;
   if (tabs && tabH) {
