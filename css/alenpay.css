@@ -1,0 +1,582 @@
+/* AlenBank · aba AlenPay (simulador, clientes, contratos e pagamentos).
+   Usa as mesmas variáveis e componentes do app (card, seg, st5, acc). */
+body[data-v="a"] .hero,
+body[data-v="a"] .comp,
+body[data-v="a"] .indw {
+  display: none;
+}
+body[data-v="a"] .band {
+  padding-bottom: 16px;
+}
+#vAP [hidden] {
+  display: none !important;
+}
+/* 4 abas na barra de baixo do celular */
+@media (max-width: 700px) {
+  .tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    padding-inline: 6px !important;
+  }
+  .tabs button {
+    padding: 0 4px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+  }
+  #apKpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #apKpi > div.ap-hi {
+    grid-column: 1 / -1;
+  }
+}
+
+/* KPIs do topo: quanto o banco ganha */
+#apKpi {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+#apKpi > div {
+  background: var(--card);
+}
+#apKpi > div.ap-hi {
+  background: var(--acc) !important;
+  border-color: var(--acc) !important;
+  color: var(--onacc, #fff);
+}
+#apKpi > div.ap-hi span,
+#apKpi > div.ap-hi small,
+#apKpi > div.ap-hi b {
+  color: inherit;
+}
+#apKpi > div.ap-hi span,
+#apKpi > div.ap-hi small {
+  color: color-mix(in srgb, currentColor 78%, transparent);
+}
+.ap-kpi b {
+  font-size: 22px;
+}
+
+/* simulador */
+.ap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .ap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ap-f,
+.ap-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 12px;
+}
+.ap-full {
+  grid-column: 1 / -1;
+}
+.ap-f .fl {
+  margin-bottom: 12px;
+}
+.ap-f .seg {
+  display: flex;
+  margin-top: 2px;
+}
+.ap-f .seg button {
+  flex: 1;
+}
+.ap-f .chk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+.ap-f .chk input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ap-gd {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+  margin-bottom: 12px;
+}
+.ap-gd > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ap-gd > summary small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.ap-gd[open] > summary {
+  margin-bottom: 4px;
+}
+.ap-gd .chk {
+  margin-bottom: 12px;
+}
+.ap-leg {
+  margin-bottom: 10px;
+}
+/* contratos: filtros continuam no título, a seta fica por último */
+#apCtrC.acc .sh > .tools > button[aria-expanded] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 99px;
+  padding: 0 12px 0 14px;
+}
+#apCtrC.acc .sh > .tools > button[aria-expanded]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#apCtrC.acc .sh > .tools > button[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.ap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 12px;
+}
+.ap-chips button {
+  min-height: 32px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 99px;
+  padding: 0 11px;
+}
+.ap-chips button.on {
+  background: var(--acc-soft);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+}
+
+/* parcelas no cartão: 12 opções */
+.ap-nx {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.ap-nx button {
+  display: grid;
+  text-align: left;
+  gap: 1px;
+  padding: 8px 10px;
+  min-height: 62px;
+  font-weight: 500;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+}
+.ap-nx button b {
+  font: 600 16px Outfit, Inter, sans-serif;
+}
+.ap-nx button small {
+  font-size: 11.5px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.ap-nx button.on {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+.ap-nx button.on b {
+  color: var(--acc-ink);
+}
+.ap-tab {
+  margin: 0 0 12px;
+}
+.ap-tab summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ap-tab summary small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.ap-tx {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.ap-tx label {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ap-tx input {
+  padding: 7px 9px;
+  font-size: 15px;
+}
+
+/* resultado */
+.ap-res {
+  position: sticky;
+  top: 86px;
+  background: var(--acc);
+  color: var(--onacc, #fff);
+  border-radius: 16px;
+  padding: 22px;
+}
+.ap-res .l {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ap-res .big {
+  font: 600 clamp(34px, 5vw, 46px) / 1.05 Outfit, Inter, sans-serif;
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ap-res .kp2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.ap-res .kp2 b {
+  display: block;
+  font: 600 18px Outfit, Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ap-res .kp2 span {
+  font-size: 12.5px;
+  opacity: 0.82;
+}
+.ap-res .eco {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #fff 16%, transparent);
+  font-size: 14px;
+}
+@media (max-width: 860px) {
+  .ap-res {
+    position: static;
+  }
+}
+
+/* amortizações */
+.ap-amz {
+  margin: 4px 0 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.ap-amz-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ap-amz-h .h3s {
+  margin: 0;
+}
+.ap-ex {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.2fr) 40px;
+  gap: 8px;
+  align-items: end;
+  margin-top: 10px;
+}
+.ap-ex .fl {
+  margin: 0;
+}
+.ap-ex button {
+  min-height: 44px;
+  padding: 0;
+}
+.ap-act {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.ap-act .note {
+  margin: 0;
+  flex: 1;
+  min-width: 220px;
+}
+.ap-act .pri {
+  min-height: 46px;
+  padding: 0 20px;
+}
+
+/* gráfico empréstimo × CDI */
+.ap-leg {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--mute);
+}
+.ap-leg i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.ap-graf {
+  position: relative;
+}
+.ap-graf svg {
+  display: block;
+  width: 100%;
+  height: 280px;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.ap-graf .gx {
+  stroke: var(--line);
+}
+.ap-graf text {
+  font: 11.5px Inter, sans-serif;
+  fill: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.ap-graf .l-emp {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  fill: none;
+}
+.ap-graf .a-emp {
+  fill: var(--acc);
+  opacity: 0.1;
+}
+.ap-graf .l-cdi {
+  stroke: var(--s2);
+  stroke-width: 2.5;
+  fill: none;
+  stroke-dasharray: 5 4;
+}
+.ap-graf .cur {
+  visibility: hidden;
+}
+.ap-graf .cur.on {
+  visibility: visible;
+  stroke: var(--mute);
+  stroke-dasharray: 2 3;
+}
+.ap-tip {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ap-tip b {
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* tabelas */
+.ap-t {
+  font-variant-numeric: tabular-nums;
+}
+.ap-t td,
+.ap-t th {
+  white-space: nowrap;
+}
+.ap-t td.n,
+.ap-t th.n {
+  text-align: right;
+}
+.ap-t tr.x td {
+  background: var(--acc-soft);
+}
+.ap-t tr.pg td {
+  color: var(--mute);
+}
+.ap-t tr.atr td:first-child {
+  box-shadow: inset 3px 0 0 var(--neg);
+}
+
+/* clientes */
+.ap-cl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.ap-cl button.c {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px 12px;
+  text-align: left;
+  padding: 12px;
+  min-height: 0;
+  font-weight: 400;
+  border-radius: 12px;
+}
+.ap-cl .av {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 600 15px Outfit, sans-serif;
+}
+.ap-cl .c b {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-cl .c small {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+
+/* contratos */
+.ap-ct {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.ap-ct > summary {
+  list-style: none;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 14px 16px;
+}
+.ap-ct > summary::-webkit-details-marker {
+  display: none;
+}
+.ap-ct > summary:hover {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.ap-ct .t1 b {
+  display: block;
+  font: 600 16px Outfit, Inter, sans-serif;
+}
+.ap-ct .t1 small,
+.ap-ct .v small {
+  display: block;
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.ap-ct .v b {
+  font-variant-numeric: tabular-nums;
+}
+.ap-ct .pr {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  overflow: hidden;
+}
+.ap-ct .pr i {
+  display: block;
+  height: 100%;
+  background: var(--pos);
+  border-radius: 3px;
+  transition: width 0.5s var(--e-out, ease);
+}
+.ap-ct .bd {
+  padding: 0 16px 16px;
+}
+.ap-ct .tools {
+  margin: 4px 0 12px;
+}
+.ap-st {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--pos) 14%, transparent);
+  color: var(--pos);
+}
+.ap-st.atr {
+  background: color-mix(in srgb, var(--neg) 14%, transparent);
+  color: var(--neg);
+}
+.ap-st.q {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--mute);
+}
+.ap-pay {
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 14px;
+}
+.ap-pay.on {
+  background: var(--pos);
+  border-color: var(--pos);
+  color: #fff;
+}
+.ap-pay.late {
+  border-color: var(--neg);
+  color: var(--neg);
+}
+@media (max-width: 700px) {
+  .ap-ct > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ap-ct .v.hm {
+    display: none;
+  }
+  .ap-ex {
+    grid-template-columns: 70px minmax(0, 1fr) 40px;
+  }
+  .ap-ex .fl.md {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 520px) {
+  .ap-f,
+  .ap-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-nx button,
+  .ap-ct .pr i {
+    transition: none;
+  }
+}
