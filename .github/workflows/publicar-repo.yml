@@ -47,7 +47,7 @@ jobs:
           # carimba a versão no service worker para o app avisar "Nova versão"
           sed -i "s/__VERSAO__/${GITHUB_SHA::8}/" site/sw.js
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
       - id: deploy
