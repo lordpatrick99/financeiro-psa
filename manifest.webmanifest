@@ -1,7 +1,7 @@
 {
-  "name": "Financeiro PSA",
-  "short_name": "Financeiro",
-  "description": "Patrick Alencar · Financeiro PSA",
+  "name": "AlenBank",
+  "short_name": "AlenBank",
+  "description": "AlenBank · Digital Bank",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
 // Teste da tela: abre o app de verdade num navegador (sem internet e sem Drive),
-// passa pelas 3 abas e confere que nenhum erro de JavaScript aparece.
+// passa pelas 4 abas e confere que nenhum erro de JavaScript aparece.
 // Roda na publicação: se falhar, nada vai para o ar.
 //   npx playwright install chromium   (uma vez)
 //   node --test tests/tela.test.mjs
@@ -85,7 +85,7 @@ test("abre sem erros", () => {
   assert.deepEqual(erros, []);
 });
 
-for (const [v, nome] of [["p", "Painel"], ["n", "Negócios"], ["c", "Cartão"]]) {
+for (const [v, nome] of [["p", "Painel"], ["n", "Negócios"], ["c", "Cartão"], ["a", "AlenPay"]]) {
   test(`aba ${nome} abre sem erros`, async () => {
     await pag.click(`button[data-v="${v}"]`);
     await pag.waitForTimeout(400);
@@ -103,5 +103,31 @@ test("cartão: pagar tudo fecha o mês sozinho", async () => {
   const depois = await pag.textContent("#ctMes");
   assert.notEqual(depois, antes, "o mês deveria ter virado");
   assert.match(await pag.textContent("#bFechaCt"), /^Fechar /);
+  assert.deepEqual(erros, []);
+});
+
+test("AlenPay: simula, cadastra cliente, fecha contrato e recebe parcela", async () => {
+  await pag.click('button[data-v="a"]');
+  await pag.fill("#apValor", "10.000,00");
+  await pag.fill("#apTaxa", "3");
+  await pag.fill("#apN", "12");
+  await pag.waitForTimeout(200);
+  assert.match(await pag.textContent("#apRes"), /12x de/);
+  assert.match(await pag.textContent("#apKpi"), /CDI/);
+  await pag.click("#apFechar"); // sem clientes: abre o cadastro
+  await pag.fill('#dlg input[name="nome"]', "Cliente Teste");
+  await pag.click("#dlg button.pri");
+  await pag.waitForTimeout(200);
+  await pag.click("#dlg button.pri"); // fecha o contrato
+  await pag.waitForTimeout(400);
+  assert.equal(await pag.isHidden("#apCtrC"), false);
+  assert.match(await pag.textContent("#apCtr"), /Cliente Teste/);
+  await pag.click(".ap-pay >> nth=0");
+  await pag.click("#dlg button.pri");
+  await pag.waitForTimeout(300);
+  assert.match(await pag.textContent("#apCtr"), /1 de 12 pagas/);
+  await pag.click('#apModo button[data-m="cart"]');
+  await pag.click('#apNx button[data-n="5"]');
+  assert.match(await pag.textContent("#apRes"), /5x no cartão/);
   assert.deepEqual(erros, []);
 });

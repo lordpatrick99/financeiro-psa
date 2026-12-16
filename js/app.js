@@ -96,6 +96,16 @@
       d.serie && typeof d.serie === "object" && !Array.isArray(d.serie)
         ? d.serie
         : {};
+    // AlenPay: clientes, contratos fechados e ajustes do simulador
+    d.alenpay = d.alenpay && typeof d.alenpay === "object" ? d.alenpay : {};
+    d.alenpay.clientes = Array.isArray(d.alenpay.clientes)
+      ? d.alenpay.clientes
+      : [];
+    d.alenpay.contratos = Array.isArray(d.alenpay.contratos)
+      ? d.alenpay.contratos
+      : [];
+    d.alenpay.cfg =
+      d.alenpay.cfg && typeof d.alenpay.cfg === "object" ? d.alenpay.cfg : {};
     return d;
   };
   const calc = () => FC.calc(S);
@@ -1056,6 +1066,11 @@
     renderCart();
     renderAlug();
     cfgInfo();
+    try {
+      window.APrender && window.APrender();
+    } catch (e) {
+      console.warn("AlenPay", e);
+    }
     $("#cloudInfo").textContent =
       (S.atualizado ? `Última alteração: ${fdt(S.atualizado)}. ` : "") +
       "Um backup automático é criado no primeiro salvamento de cada dia" +
@@ -1089,6 +1104,21 @@
     $("#bUndo").disabled = false;
   }
   let undoMsg = [];
+  // ponte para js/alenpay.js (mesmos dados, desfazer e salvamento no Drive)
+  window.FPSA = {
+    get S() {
+      return S;
+    },
+    mutate: (m, f) => mutate(m, f),
+    form: (...a) => form(...a),
+    toast: (...a) => toast(...a),
+    need: () => need(),
+    pdfGo: (f) => pdfGo(f),
+    pdfDoc: () => pdfDoc(),
+    pdfOut: (P, n) => pdfOut(P, n),
+    selic: () => selicAtual(),
+    extenso: (v) => extenso(v),
+  };
   function doUndo() {
     if (!undo.length) return;
     window.__mxMut = Date.now();
@@ -2305,6 +2335,7 @@
     $("#vPainel").hidden = v !== "p";
     $("#vNeg").hidden = v !== "n";
     $("#vCart").hidden = v !== "c";
+    $("#vAP").hidden = v !== "a";
     [...$("#tabs").children].forEach((x) => {
       if (x.tagName !== "BUTTON") return;
       x.classList.toggle("on", x.dataset.v === v);

@@ -117,6 +117,13 @@
  <h4>Compras e pessoas</h4><p>Toque na etiqueta colorida de uma pessoa para ver só as compras dela; toque de novo para tirar o filtro. Em "Quanto cada um deve", toque no <b>○</b> para registrar o que a pessoa pagou (tudo ou uma parte).</p>
  <h4>Projeção</h4><p>Os próximos meses são calculados pelas parcelas que faltam de cada compra.</p>`,
     },
+    a: {
+      t: "AlenPay",
+      b: `<h4>Simulador</h4><p>Escolha <b>Empréstimo</b> (Price ou SAC, com amortizações extras) ou <b>Cartão parcelado</b> (1x a 12x pela taxa média de mercado, editável). Nada é salvo enquanto você só simula.</p>
+ <h4>Quanto o AlenBank ganha</h4><p>Os cartões do topo mostram os juros da operação, a taxa, quanto o mesmo dinheiro renderia no <b>CDI 100%</b> e o ganho acima dele. A taxa não muda com amortizações; o ganho em reais cai porque o dinheiro fica menos tempo emprestado.</p>
+ <h4>Gráfico</h4><p>A linha do empréstimo soma o saldo que o cliente ainda deve com as parcelas já recebidas reaplicadas no CDI. As duas linhas partem do mesmo valor, então a diferença no fim é o ganho real acima do CDI (sem contar inadimplência).</p>
+ <h4>Fechar contrato</h4><p>Atrela a simulação a um cliente cadastrado. O contrato guarda as parcelas, gera o PDF e passa a controlar os pagamentos: toque no <b>○</b> para registrar o recebimento (com multa e mora se estiver atrasado) e em <b>Quitar antecipado</b> para calcular o saldo com desconto dos juros futuros.</p>`,
+    },
   };
   const bh = $("#bHelp");
   if (bh)
