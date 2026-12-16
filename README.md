@@ -15,12 +15,16 @@ Endereço: https://lordpatrick99.github.io/financeiro-psa/
 | **AlenPay** | Simulador de empréstimo e de cartão parcelado, clientes, contratos em PDF e controle de pagamentos |
 
 ### AlenPay
-- **Simulador**: empréstimo Price ou SAC (IOF opcional, dias até a 1ª parcela, bem em penhor) ou cartão parcelado de 1x a 12x pela taxa média de mercado (editável). Nada é salvo enquanto só simula.
-- **Quanto o banco ganha**: juros da operação, taxa, CET, quanto o mesmo dinheiro renderia no CDI 100% e o ganho acima dele.
-- **Empréstimo × CDI 100%**: gráfico do saldo a receber + parcelas reaplicadas no CDI contra o dinheiro parado no CDI.
-- **Parcela a parcela**: amortizações extras (reduzir prazo ou parcela) e a tabela completa.
+Ordem da tela, de cima para baixo:
+- **Contrato no topo**: KPIs do contrato que você está vendo (ganho, juros recebidos, saldo devedor, próxima parcela, ganho acima do CDI) e o gráfico **Empréstimo × CDI 100%** com as parcelas reais. Toque num contrato da lista (ou nos botões do topo) para trocar.
+- **Contratos e pagamentos**: parcelas numa lista compacta e rolável que abre na próxima em aberto; **Amortizar** (reduzir prazo ou parcela, recalcula as parcelas em aberto), quitação antecipada, PDF e o destino do dinheiro de cada parcela:
+  - *Juros → aportado · amortização repõe a reposição*; *Juros → aportado*; ou *Não mexer no painel*.
+  - Ao marcar uma parcela como paga, os juros somam no **Total aportado** do painel e a amortização abate a reposição. Depois que a reposição chega a zero, a parcela inteira vai para o aportado. Desfazer o pagamento estorna os dois.
+- **Reposição** (ex.: 50 mil tirados do C+A): quanto falta, botão **+ Repor** para os aportes feitos direto no C+A (não mexe no painel), previsão só com as parcelas e histórico. Some sozinha ao chegar em 100%.
+- **Simulador** (recolhível): empréstimo Price ou SAC (IOF opcional, dias até a 1ª parcela, bem em penhor) ou cartão parcelado de 1x a 12x, com os KPIs da simulação, o gráfico contra o CDI e a tabela parcela a parcela. Nada é salvo enquanto só simula.
 - **Clientes**: cadastro simples (nome, CPF, telefone, e-mail, endereço, renda).
-- **Contratos e pagamentos**: só aparece depois de fechar uma simulação com um cliente. Gera o contrato em PDF, registra pagamentos (com multa e mora no atraso) e calcula a quitação antecipada.
+
+O e-mail diário das 7h (Apps Script) avisa as parcelas AlenPay que vencem no dia (dia de cobrar) e as atrasadas.
 
 ## Arquivos
 
@@ -48,7 +52,7 @@ Endereço: https://lordpatrick99.github.io/financeiro-psa/
 ## Dados (Google Drive)
 - Arquivo: `financeiro-psa-db.json`, na pasta **Financeiro PSA** do Drive (o nome da pasta e do arquivo continua o antigo para não quebrar a API).
 - Backup automático no primeiro salvamento de cada dia, em **Financeiro PSA › Backups**.
-- O AlenPay guarda tudo em `alenpay` dentro do mesmo arquivo: `clientes`, `contratos` (com as parcelas e pagamentos) e `cfg.credor`.
+- O AlenPay guarda tudo em `alenpay` dentro do mesmo arquivo: `clientes`, `contratos` (com as parcelas, pagamentos, `amort` e `fluxo`), `repor` (reposição e seus movimentos) e `cfg.credor`.
 - Datas de cobrança ficam em `cfg` e mudam em **⋯ › Configurações › Datas de cobrança**. Sem `cfg`, valem jan/2027 e dez/2026.
 
 ## Testes

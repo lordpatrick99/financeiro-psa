@@ -850,7 +850,64 @@
 
 
     <main class="wrap" id="vAP" hidden>
-      <div class="st5 ctk ap-kpi" id="apKpi" aria-label="Quanto o AlenBank ganha nesta simulação"></div>
+      <section class="card ap-top" id="apTopC" hidden>
+        <div class="sh">
+          <div>
+            <h2 id="apTopT">Contrato</h2>
+            <p id="apTopSub"></p>
+          </div>
+          <div class="ap-ksel" id="apKsel" aria-label="Contrato que você está vendo"></div>
+        </div>
+        <div class="st5 ctk ap-kpi" id="apCKpi" aria-label="Indicadores do contrato"></div>
+        <h3 class="h3s ap-gh">Empréstimo × CDI 100% <small id="apCGrafSub"></small></h3>
+        <div class="ap-leg" id="apCLeg"></div>
+        <div class="ap-graf"><svg id="apCSvg" role="img" aria-label="Gráfico do contrato contra o CDI"></svg><div class="ap-tip" id="apCTip" hidden></div></div>
+        <p class="note note-w" id="apCGrafNota"></p>
+      </section>
+
+      <section class="card" id="apCtrC" hidden>
+        <div class="sh">
+          <div>
+            <h2>Contratos e pagamentos</h2>
+            <p id="apCtrSub"></p>
+          </div>
+          <div class="tools">
+            <div class="seg" id="apCtrF">
+              <button data-f="ab" class="on">Em aberto</button
+              ><button data-f="atr">Atrasados</button
+              ><button data-f="q">Quitados</button
+              ><button data-f="all">Todos</button>
+            </div>
+            <button id="apRepNova" hidden title="Dinheiro tirado de algum lugar para emprestar, que você vai repondo">+ Reposição</button>
+            <button id="apCredor" title="Seus dados que saem no contrato">Dados do credor</button>
+            <button id="tgApCtr" aria-expanded="false">Mostrar</button>
+          </div>
+        </div>
+        <div id="apCtrBox" hidden>
+          <div class="st5" id="apCtrKpi"></div>
+          <div id="apCtr"></div>
+        </div>
+      </section>
+
+      <section class="card" id="apRepC" hidden>
+        <div class="sh">
+          <div>
+            <h2 id="apRepT">Reposição</h2>
+            <p id="apRepSub"></p>
+          </div>
+          <div class="tools">
+            <button class="pri" id="apRepAdd">+ Repor</button>
+            <button id="apRepEd">Editar</button>
+          </div>
+        </div>
+        <div class="ap-rbar" id="apRepBar"><i></i></div>
+        <div class="st5 ap-kpi" id="apRepKpi"></div>
+        <p class="note note-w" id="apRepNota"></p>
+        <details class="ap-rh" id="apRepH">
+          <summary>Movimentos da reposição <small id="apRepHN"></small></summary>
+          <div class="rola ap-rola"><table class="ap-t" id="apRepT2"></table></div>
+        </details>
+      </section>
 
       <section class="card" id="apSim">
         <div class="sh">
@@ -858,11 +915,16 @@
             <h2>Simulador AlenPay</h2>
             <p id="apSimSub">Simule à vontade: nada é salvo até você fechar o contrato com um cliente</p>
           </div>
-          <div class="seg" id="apModo" role="tablist" aria-label="Modalidade">
-            <button data-m="emp" class="on" role="tab">Empréstimo</button
-            ><button data-m="cart" role="tab">Cartão parcelado</button>
+          <div class="tools">
+            <div class="seg" id="apModo" role="tablist" aria-label="Modalidade">
+              <button data-m="emp" class="on" role="tab">Empréstimo</button
+              ><button data-m="cart" role="tab">Cartão parcelado</button>
+            </div>
+            <button id="tgApSim" aria-expanded="false">Mostrar</button>
           </div>
         </div>
+        <div id="apSimBox" hidden>
+        <div class="st5 ctk ap-kpi" id="apKpi" aria-label="Quanto o AlenBank ganha nesta simulação"></div>
         <div class="ap-grid">
           <form class="ap-f" id="apForm" onsubmit="return false" autocomplete="off">
             <label class="fl ap-full">Valor liberado ao cliente (R$)<input id="apValor" inputmode="decimal" value="10.000,00" /></label>
@@ -915,41 +977,14 @@
           <p class="note note-w" id="apActNote"></p>
           <button type="button" class="pri" id="apFechar">Fechar contrato com cliente</button>
         </div>
-      </section>
 
-      <section class="card" id="apGrafC">
-        <div class="sh">
-          <div>
-            <h2>Empréstimo × CDI 100%</h2>
-            <p id="apGrafSub">O mesmo dinheiro emprestado ou aplicado no CDI, mês a mês</p>
-          </div>
-          <button id="tgApGraf" aria-expanded="false">Mostrar</button>
-        </div>
-        <div id="apGrafBox" hidden>
-          <div class="ap-leg" id="apLeg"></div>
-          <div class="ap-graf" id="apGraf"><svg id="apSvg" role="img" aria-label="Gráfico empréstimo contra CDI"></svg><div class="ap-tip" id="apTip" hidden></div></div>
-          <p class="note note-w" id="apGrafNota"></p>
-        </div>
-      </section>
+        <h3 class="h3s ap-gh">Empréstimo × CDI 100% <small id="apGrafSub"></small></h3>
+        <div class="ap-leg" id="apLeg"></div>
+        <div class="ap-graf" id="apGraf"><svg id="apSvg" role="img" aria-label="Gráfico empréstimo contra CDI"></svg><div class="ap-tip" id="apTip" hidden></div></div>
+        <p class="note note-w" id="apGrafNota"></p>
 
-      <section class="card" id="apParcC">
-        <div class="sh">
-          <div>
-            <h2>Parcela a parcela <span class="accs" id="apParcN"></span></h2>
-            <p class="ap-emp">Amortizações extras e a tabela completa</p>
-          </div>
-          <button id="tgApParc" aria-expanded="false">Mostrar</button>
-        </div>
-        <div id="apParcBox" hidden>
-          <div class="ap-emp ap-amz">
-            <div class="ap-amz-h">
-              <h3 class="h3s">Amortizações extras</h3>
-              <button type="button" class="sm" id="apAddEx">+ Amortização</button>
-            </div>
-            <p class="note note-w">Valor extra pago logo após a parcela do mês escolhido. Os juros futuros caem proporcionalmente; reduzir o prazo economiza mais que reduzir a parcela.</p>
-            <div id="apEx"></div>
-          </div>
-          <div class="scroll"><table class="ap-t" id="apParcT"></table></div>
+        <h3 class="h3s ap-gh">Parcela a parcela <span class="accs" id="apParcN"></span></h3>
+        <div class="rola ap-rola"><table class="ap-t" id="apParcT"></table></div>
         </div>
       </section>
 
@@ -965,29 +1000,6 @@
           </div>
         </div>
         <div id="apCli"></div>
-      </section>
-
-      <section class="card" id="apCtrC" hidden>
-        <div class="sh">
-          <div>
-            <h2>Contratos e pagamentos</h2>
-            <p id="apCtrSub"></p>
-          </div>
-          <div class="tools">
-            <div class="seg" id="apCtrF">
-              <button data-f="ab" class="on">Em aberto</button
-              ><button data-f="atr">Atrasados</button
-              ><button data-f="q">Quitados</button
-              ><button data-f="all">Todos</button>
-            </div>
-            <button id="apCredor" title="Seus dados que saem no contrato">Dados do credor</button>
-            <button id="tgApCtr" aria-expanded="false">Mostrar</button>
-          </div>
-        </div>
-        <div id="apCtrBox" hidden>
-          <div class="st5" id="apCtrKpi"></div>
-          <div id="apCtr"></div>
-        </div>
       </section>
       <div class="fim"></div>
     </main>
