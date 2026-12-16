@@ -110,6 +110,28 @@
     };
   }
 
+  /* ---------- AlenPay: sua parte nos contratos conservadores ---------- */
+  // Contrato "conservador" (fluxo repor): cada real recebido do cliente primeiro repõe
+  // a reposição (ex.: C+A), depois devolve o seu capital e só então vira ganho.
+  // Sua parte = capital ainda não recuperado − o que falta repor. Ela conta como Emprestado.
+  function alenpayMeu(S) {
+    const A = S && S.alenpay;
+    if (!A || !Array.isArray(A.contratos)) return { v: 0, nums: [] };
+    const r = A.repor,
+      R = r && !r.fim ? Math.max(0, (+r.orig || 0) - sum(r.movs || [], (m) => +m.v)) : 0;
+    let cap = 0;
+    const nums = [];
+    A.contratos.forEach((k) => {
+      if (k.fluxo !== "repor" || !Array.isArray(k.parcelas) || k.parcelas.every((p) => p.pago)) return;
+      const rec =
+        sum(k.parcelas.filter((p) => p.pago), (p) => (p.pgV != null ? +p.pgV : +p.valor)) +
+        sum(k.amort || [], (a) => +a.v);
+      cap += Math.max(0, (+k.fin || +k.valor || 0) - rec);
+      nums.push(k.num);
+    });
+    return { v: r2(Math.max(0, cap - R)), nums };
+  }
+
   /* ---------- painel: posição do dinheiro ---------- */
   function calc(S) {
     const inv = S.investimentos,
@@ -117,7 +139,8 @@
     const pat = sum(inv, (x) => +x.patrick),
       jurI = sum(inv, (x) => +x.juros);
     const por = (k, f) => sum(inv.filter((x) => x.tipo === k), f);
-    const empV = sum(emp, (x) => +x.valor),
+    const apMeu = alenpayMeu(S),
+      empV = sum(emp, (x) => +x.valor) + apMeu.v,
       empJ = sum(
         emp.filter((x) => x.mensal !== false),
         (x) => jur(x, S.taxa),
@@ -134,6 +157,8 @@
       imovel,
       outro,
       empV,
+      apMeu: apMeu.v,
+      apNums: apMeu.nums,
       empJ,
       banco,
       // Patrimônio = o que está livre + o que está aplicado (CDBs e imóveis,
@@ -340,6 +365,7 @@
     dueOn,
     lancOcc,
     calc,
+    alenpayMeu,
     jurosMes,
     inadimplencia,
     carteira,

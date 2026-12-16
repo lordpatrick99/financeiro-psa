@@ -645,14 +645,14 @@
 
   /* para onde vai o dinheiro de cada parcela recebida */
   const FLUXO = [
-    ["repor", "Juros → aportado no painel · amortização repõe a reposição"],
+    ["repor", "Conservador: repõe a reposição, devolve seu capital e só depois vira ganho"],
     ["juros", "Juros → aportado no painel"],
     ["nada", "Não mexer no painel"],
   ];
   const fluxoDe = (k) => k.fluxo || "nada";
   const fluxoTxt = (k) =>
     fluxoDe(k) === "repor"
-      ? "juros vão para o aportado do painel e a amortização repõe " + ((AP() && AP().repor && AP().repor.origem) || "a reposição")
+      ? "conservador: a parcela inteira repõe " + ((AP() && AP().repor && AP().repor.origem) || "a reposição") + ", depois devolve seu capital e só então vira ganho no aportado"
       : fluxoDe(k) === "juros"
         ? "juros vão para o aportado do painel"
         : "não mexe no painel";
@@ -664,24 +664,33 @@
     const A = AP();
     return A && A.repor && !A.repor.fim ? A.repor : null;
   };
-  // dentro do mutate: divide o que entrou entre o aportado do painel e a reposição
-  function credita(S, k, pr, jr, d, ref) {
-    const fx = fluxoDe(k);
-    if (fx === "nada") return { ap: 0, rp: 0 };
-    let ap = jr,
-      rp = 0;
-    if (fx === "repor") {
-      const r = S.alenpay.repor && !S.alenpay.repor.fim ? S.alenpay.repor : null;
-      rp = r ? Math.min(pr, repRest(r)) : 0;
-      if (rp > 0.004) {
-        r.movs.push({ id: uid(), d, v: r2(rp), tipo: "parcela", ct: k.id, ref });
-        if (repRest(r) <= 0.004) r.fim = d;
-      } else rp = 0;
-      ap += pr - rp; // depois de repor tudo, a amortização volta a ser seu dinheiro
+  // capital do contrato ainda não recuperado (tudo que entrou do cliente abate o valor emprestado)
+  const recK = (k) => recebidoK(k) + amortK(k);
+  const capAberto = (k) => Math.max(0, (+k.fin || +k.valor || 0) - recK(k));
+  const restAt = (A) => (A && A.repor && !A.repor.fim ? repRest(A.repor) : 0);
+  // como um recebimento v seria dividido agora (chamar ANTES de marcar como pago)
+  function divide(A, k, pr, jr) {
+    const v = pr + jr;
+    if (fluxoDe(k) === "repor") {
+      const R = restAt(A),
+        rp = Math.min(v, R),
+        meu = Math.max(0, capAberto(k) - R), // sua parte neste contrato
+        cp = Math.min(v - rp, meu);
+      return { rp: r2(rp), cp: r2(cp), ap: r2(v - rp - cp) };
     }
-    ap = r2(ap);
-    if (ap) S.aportado = r2((+S.aportado || 0) + ap);
-    return { ap, rp: r2(rp) };
+    if (fluxoDe(k) === "juros") return { rp: 0, cp: 0, ap: r2(jr) };
+    return { rp: 0, cp: 0, ap: 0 };
+  }
+  // dentro do mutate: lança a divisão (reposição, seu capital de volta, ganho no aportado)
+  function credita(S, k, pr, jr, d, ref) {
+    const c = divide(S.alenpay, k, pr, jr);
+    if (c.rp > 0.004) {
+      const r = S.alenpay.repor;
+      r.movs.push({ id: uid(), d, v: c.rp, tipo: "parcela", ct: k.id, ref });
+      if (repRest(r) <= 0.004) r.fim = d;
+    }
+    if (c.ap) S.aportado = r2((+S.aportado || 0) + c.ap);
+    return c;
   }
   function estorna(S, k, ref, ap) {
     if (ap) S.aportado = r2((+S.aportado || 0) - ap);
@@ -691,10 +700,13 @@
       if (repRest(r) > 0.004) r.fim = null;
     }
   }
-  const credInfo = (c) =>
-    c.ap || c.rp
-      ? ` · ${c.ap ? brl(c.ap) + " no aportado" : ""}${c.ap && c.rp ? " · " : ""}${c.rp ? brl(c.rp) + " repostos" : ""}`
-      : "";
+  const credInfo = (c) => {
+    const t = [];
+    if (c.rp) t.push(brl(c.rp) + " repostos");
+    if (c.cp) t.push(brl(c.cp) + " do seu capital de volta");
+    if (c.ap) t.push(brl(c.ap) + " de ganho no aportado");
+    return t.length ? " · " + t.join(" · ") : "";
+  };
 
   let ctAbertos = new Set(),
     ctFiltro = "ab";
@@ -876,7 +888,7 @@
         const late = !p.pago && p.venc < hoje,
           d = late ? dias(p.venc, hoje) : 0,
           enc = late ? encargos(k, p) : 0;
-        const cred = p.pago && (p.pgJ || p.pgR) ? `<small class="note"> ${credInfo({ ap: p.pgJ || 0, rp: p.pgR || 0 }).slice(3)}</small>` : "";
+        const cred = p.pago && (p.pgJ || p.pgR || p.pgK) ? `<small class="note"> ${credInfo({ ap: p.pgJ || 0, rp: p.pgR || 0, cp: p.pgK || 0 }).slice(3)}</small>` : "";
         return `<tr class="${p.pago ? "pg" : late ? "atr" : ""}"><td>${p.n}/${tot}</td><td>${fdate(p.venc)}</td><td class="n">${brl(p.valor)}</td><td class="n ap-mo">${brl(p.juros || 0)}</td><td class="n ap-mo">${brl(princ(p))}</td><td class="ap-mo">${p.pago ? `pago ${fdate(p.pgEm)}${p.pgV != null && Math.abs(p.pgV - p.valor) > 0.005 ? " · " + brl(p.pgV) : ""}${cred}` : late ? `<span class="negt">${d} dia${d > 1 ? "s" : ""} · ${brl(p.valor + enc)} c/ encargos</span>` : p.venc === hoje ? "vence hoje" : ""}</td><td class="n"><button type="button" class="ap-pay ${p.pago ? "on" : late ? "late" : ""}" data-pay="${k.id}" data-n="${p.n}" aria-label="${p.pago ? "Desfazer pagamento" : "Registrar pagamento"} da parcela ${p.n}">${p.pago ? "✓" : ""}</button></td></tr>`;
       })
       .join("");
@@ -884,7 +896,7 @@
       ? `<div class="ap-amzl">${k.amort
           .map(
             (a) =>
-              `<div><b>${brl(a.v)}</b> em ${fdate(a.d)} · ${a.modo === "parcela" ? "reduziu a parcela" : "reduziu o prazo"}${a.antes != null ? ` (${a.antes} → ${a.depois} parcelas em aberto)` : ""}${credInfo({ ap: a.ap || 0, rp: a.rp || 0 })}</div>`,
+              `<div><b>${brl(a.v)}</b> em ${fdate(a.d)} · ${a.modo === "parcela" ? "reduziu a parcela" : "reduziu o prazo"}${a.antes != null ? ` (${a.antes} → ${a.depois} parcelas em aberto)` : ""}${credInfo({ ap: a.ap || 0, rp: a.rp || 0, cp: a.cp || 0 })}</div>`,
           )
           .join("")}</div>`
       : "";
@@ -923,6 +935,7 @@ ${amz}
           delete z.pgV;
           delete z.pgJ;
           delete z.pgR;
+          delete z.pgK;
         },
       );
       return;
@@ -942,21 +955,27 @@ ${amz}
             z = kk.parcelas.find((x) => x.n === n),
             v = +o.v || 0,
             pr = Math.min(v, princ(z));
+          cr = credita(S, kk, pr, v - pr, o.d || today(), "p" + n);
           z.pago = true;
           z.pgEm = o.d || today();
           z.pgV = o.v;
-          cr = credita(S, kk, pr, v - pr, z.pgEm, "p" + n);
           z.pgJ = cr.ap;
           z.pgR = cr.rp;
+          z.pgK = cr.cp;
         });
-        if (cr.ap || cr.rp) F().toast(`Parcela ${n} recebida${credInfo(cr)}`);
+        if (cr.ap || cr.rp || cr.cp) F().toast(`Parcela ${n} recebida${credInfo(cr)}`);
         fimRep();
       },
       {
         ok: "Registrar",
         info:
           `${c.nome} · vencimento ${fdate(p.venc)} · parcela ${brl(p.valor)} (${brl(p.juros || 0)} juros + ${brl(princ(p))} amortização)${enc ? ` + ${brl(enc)} de multa e mora` : ""}` +
-          (fx === "nada" ? "" : ` · ao registrar: ${fluxoTxt(k)}.`),
+          (fx === "nada"
+            ? ""
+            : (() => {
+                const c = divide(AP(), k, princ(p), p.valor + enc - princ(p));
+                return ` · Ao registrar ${brl(p.valor + enc)}:${credInfo(c).slice(2)}.`;
+              })()),
       },
     );
   }
@@ -985,13 +1004,15 @@ ${amz}
           let i = 0;
           for (const p of z.parcelas)
             if (!p.pago) {
+              const v = r2(pv[i++] * r),
+                pr = Math.min(v, princ(p)),
+                cr = credita(S, z, pr, v - pr, o.d || hoje, "p" + p.n);
               p.pago = true;
               p.pgEm = o.d || hoje;
-              p.pgV = r2(pv[i++] * r);
-              const pr = Math.min(p.pgV, princ(p)),
-                cr = credita(S, z, pr, p.pgV - pr, p.pgEm, "p" + p.n);
+              p.pgV = v;
               p.pgJ = cr.ap;
               p.pgR = cr.rp;
+              p.pgK = cr.cp;
             }
           z.quitadoEm = o.d || hoje;
         });
@@ -1068,17 +1089,17 @@ ${amz}
           const z = kS(S, id),
             aid = uid(),
             d = o.d || today();
-          res = reamortiza(z, v, o.m);
           const cr = credita(S, z, v, 0, d, "a" + aid);
+          res = reamortiza(z, v, o.m);
           z.amort = z.amort || [];
-          z.amort.push({ id: aid, d, v: r2(v), modo: o.m, ap: cr.ap, rp: cr.rp, antes: res.antes, depois: res.depois });
+          z.amort.push({ id: aid, d, v: r2(v), modo: o.m, ap: cr.ap, rp: cr.rp, cp: cr.cp, antes: res.antes, depois: res.depois });
           if (z.parcelas.every((p) => p.pago)) z.quitadoEm = d;
         });
         fimRep();
       },
       {
         ok: "Amortizar",
-        info: `${c.nome} · saldo devedor hoje ${brl(B)} (parte de amortização das ${ab} parcelas em aberto). O valor abate esse saldo e as parcelas em aberto são recalculadas a ${pct(k.taxa)} a.m.${fluxoDe(k) === "repor" ? " A amortização entra na reposição." : fluxoDe(k) === "juros" ? " Amortização é devolução do capital: não soma no aportado." : ""}`,
+        info: `${c.nome} · saldo devedor hoje ${brl(B)} (parte de amortização das ${ab} parcelas em aberto). O valor abate esse saldo e as parcelas em aberto são recalculadas a ${pct(k.taxa)} a.m.${fluxoDe(k) === "repor" ? " Conservador: o valor repõe a reposição primeiro, depois devolve seu capital e só o que passar disso vira ganho." : fluxoDe(k) === "juros" ? " Amortização é devolução do capital: não soma no aportado." : ""}`,
       },
     );
   }
@@ -1150,6 +1171,17 @@ ${amz}
     G.F = B0;
     return G;
   }
+  // vencimento em que as próximas parcelas (inteiras) somam pelo menos "alvo"
+  function quandoCobre(parcelas, alvo) {
+    if (alvo <= 0.004) return null;
+    let acc = 0;
+    for (const p of parcelas.filter((x) => !x.pago).sort((a, b) => (a.venc < b.venc ? -1 : 1))) {
+      acc += p.valor;
+      if (acc >= alvo - 0.004) return p.venc;
+    }
+    return null;
+  }
+  const mesAno = (iso) => (iso ? fdate(iso).slice(3) : "—");
   function renderTop() {
     const A = AP(),
       sec = inp("apTopC"),
@@ -1181,7 +1213,14 @@ ${amz}
       meses = Math.max(1, Math.round(G.H / 30.4375));
     const t = [
       ["ap-hi", "AlenBank ganha neste contrato", brl(ganho), `${pct(ganho / (k.valor || 1), 1)} sobre ${brl(k.valor)} em ${meses} meses`],
-      ["", "Juros já recebidos", brl(jr), `${pg} de ${tot} parcelas pagas${fluxoDe(k) !== "nada" ? " · vão pro aportado" : ""}`],
+      fluxoDe(k) === "repor"
+        ? (() => {
+            const ga = k.parcelas.reduce((t, p) => t + (p.pgJ || 0), 0) + (k.amort || []).reduce((t, a) => t + (a.ap || 0), 0),
+              falta = capAberto(k),
+              q = quandoCobre(k.parcelas, falta);
+            return ["", "Ganho já no aportado", brl(ga), falta > 0.004 ? `conservador · começa em ${mesAno(q)} (faltam ${brl(falta)} de capital)` : `capital recuperado · ${pg} de ${tot} pagas`];
+          })()
+        : ["", "Juros já recebidos", brl(jr), `${pg} de ${tot} parcelas pagas${fluxoDe(k) !== "nada" ? " · vão pro aportado" : ""}`],
       ["", "Saldo devedor", brl(sd), `a receber ${brl(aReceber(k))} com juros`],
       atr.length
         ? ["ap-dn", "Em atraso", brl(atr.reduce((s, p) => s + p.valor + encargos(k, p), 0)), `${atr.length} parcela${atr.length > 1 ? "s" : ""} · desde ${fdate(atr[0].venc)}`]
@@ -1230,30 +1269,23 @@ ${amz}
       vMan = man.reduce((t, m) => t + m.v, 0),
       vPar = feito - vMan,
       ligados = A.contratos.filter((k) => fluxoDe(k) === "repor" && !quitado(k));
-    // só com as parcelas: quando a amortização das parcelas em aberto cobre o que falta
-    let acc = 0,
-      quando = null;
-    const futuras = ligados
-      .flatMap((k) => k.parcelas.filter((p) => !p.pago))
-      .sort((a, b) => (a.venc < b.venc ? -1 : 1));
-    for (const p of futuras) {
-      acc += princ(p);
-      if (acc >= rest - 0.004) {
-        quando = p.venc;
-        break;
-      }
-    }
-    const am1 = futuras.length ? princ(futuras[0]) : 0;
+    // conservador: a parcela inteira dos contratos ligados abate o que falta
+    const futuras = ligados.flatMap((k) => k.parcelas),
+      quando = quandoCobre(futuras, rest),
+      meu = FC.alenpayMeu(D()).v,
+      capTot = ligados.reduce((t, k) => t + capAberto(k), 0),
+      ganhoEm = quandoCobre(futuras, capTot),
+      p1 = futuras.filter((p) => !p.pago).sort((a, b) => (a.venc < b.venc ? -1 : 1))[0];
     inp("apRepT").textContent = `Reposição ${r.origem}`;
     inp("apRepSub").textContent = `${brl(r.orig)} tirados do ${r.origem}${ligados.length ? " para " + ligados.map((k) => k.num).join(", ") : ""} · repondo desde ${fdate(r.desde)} · o painel não muda`;
     inp("apRepBar").firstElementChild.style.width = pc * 100 + "%";
     inp("apRepKpi").innerHTML =
       `<div class="ap-hi"><span>Falta repor no ${esc(r.origem)}</span><b>${brl(rest)}</b><small>${pct(1 - pc, 1)} de ${brl(r.orig)}</small></div>` +
-      `<div><span>Já reposto</span><b class="pos">${brl(feito)}</b><small>${pct(pc, 1)} concluído</small></div>` +
-      `<div><span>Seus aportes</span><b>${brl(vMan)}</b><small>${man.length} aporte${man.length === 1 ? "" : "s"} manual${man.length === 1 ? "" : "is"}</small></div>` +
-      `<div><span>Pela amortização</span><b>${brl(vPar)}</b><small>parcelas pagas do contrato</small></div>` +
-      `<div><span>Só com as parcelas</span><b>${quando ? fdate(quando).slice(3) : "—"}</b><small>${am1 ? `~${brl(am1)}/mês de amortização agora` : "sem contrato ligado"}</small></div>`;
-    inp("apRepNota").textContent = `Quando você marca uma parcela como paga, os juros entram no Total aportado do painel (seu ganho) e a amortização abate aqui. Use “+ Repor” para cada aporte que fizer direto no ${r.origem}: ele só abate aqui e não mexe no painel. Ao chegar em 100%, este bloco some sozinho.`;
+      `<div><span>Sua parte do empréstimo</span><b class="pos">${brl(meu)}</b><small>conta como Emprestado no painel</small></div>` +
+      `<div><span>Seus aportes</span><b>${brl(vMan)}</b><small>${man.length} “+ Repor”</small></div>` +
+      `<div><span>Pelas parcelas</span><b>${brl(vPar)}</b><small>parcela inteira abate aqui</small></div>` +
+      `<div><span>Só com as parcelas</span><b>${mesAno(quando)}</b><small>${p1 ? `${brl(p1.valor)}/mês · ganho começa em ${mesAno(ganhoEm)}` : "sem contrato ligado"}</small></div>`;
+    inp("apRepNota").textContent = `Modelo conservador. Cada parcela paga abate inteira aqui. Cada “+ Repor” sai do seu Disponível e vira a sua parte do empréstimo (Emprestado no painel; o patrimônio não muda). Quando o ${r.origem} zerar, as parcelas devolvem a sua parte para o Disponível, e só depois de recuperar todo o capital viram ganho no Total aportado. O Balanço ${r.origem} do painel não muda. Ao chegar em 100%, este bloco some sozinho.`;
     const nm = (m) => {
       if (m.tipo === "manual") return "Aporte" + (m.obs ? " · " + esc(m.obs) : "");
       const k = A.contratos.find((x) => x.id === m.ct);
@@ -1292,7 +1324,7 @@ ${amz}
         });
         fimRep();
       },
-      { ok: "Repor", info: `Falta ${brl(rest)}. Abate só aqui: o Disponível, o aportado e o Balanço C + A do painel continuam como estão.` },
+      { ok: "Repor", info: `Falta ${brl(rest)}. O valor sai do seu Disponível e vira a sua parte do empréstimo (Emprestado no painel). Total aportado, patrimônio e Balanço C + A não mudam: lance antes no aportado o dinheiro novo do mês.` },
     );
   }
   function repForm(novo) {

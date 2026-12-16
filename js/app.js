@@ -880,7 +880,7 @@
         "Emprestado",
         c.empV,
         pcT(c.empV),
-        "Valor em aberto de todos os empréstimos ativos.",
+        "Valor em aberto de todos os empréstimos ativos" + (c.apMeu > 0 ? ` + ${brl(c.apMeu)} da sua parte nos contratos AlenPay.` : "."),
       ],
       [
         "Juros financiando",
@@ -1002,6 +1002,9 @@
         })
         .join("") ||
       `<tr><td colspan="7" class="empty">${f ? "Nenhum empréstimo encontrado." : vazio("Nenhum empréstimo em aberto.", "#bEmp", "+ Empréstimo")}</td></tr>`;
+    // sua parte nos contratos AlenPay conservadores (o que você já repôs da reposição)
+    if (c.apMeu > 0)
+      $("#tEmp").innerHTML += `<tr><td class="nm"><span class="av" style="--c:#2457e6" aria-hidden="true">AP</span>AlenPay · sua parte<span class="chip">${esc(c.apNums.join(", "))}</span></td><td class="n">${brl(c.apMeu)}</td><td class="n">—</td><td><span class="due">volta com as parcelas</span></td><td></td><td class="note">O que você já repôs da reposição. Controlado na aba AlenPay.</td><td></td></tr>`;
     $("#fEmpT").innerHTML =
       `<tr><td>Soma</td><td class="n">${brl(c.empV)}</td><td class="n">${brl(c.empJ)}</td><td></td><td></td><td></td><td></td></tr>`;
     const pp = {};
