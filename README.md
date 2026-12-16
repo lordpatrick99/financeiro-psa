@@ -18,9 +18,11 @@ Endereço: https://lordpatrick99.github.io/financeiro-psa/
 Ordem da tela, de cima para baixo:
 - **Contrato no topo**: KPIs do contrato que você está vendo (ganho, juros recebidos, saldo devedor, próxima parcela, ganho acima do CDI) e o gráfico **Empréstimo × CDI 100%** com as parcelas reais. Toque num contrato da lista (ou nos botões do topo) para trocar.
 - **Contratos e pagamentos**: parcelas numa lista compacta e rolável que abre na próxima em aberto; **Amortizar** (reduzir prazo ou parcela, recalcula as parcelas em aberto), quitação antecipada, PDF e o destino do dinheiro de cada parcela:
-  - *Juros → aportado · amortização repõe a reposição*; *Juros → aportado*; ou *Não mexer no painel*.
-  - Ao marcar uma parcela como paga, os juros somam no **Total aportado** do painel e a amortização abate a reposição. Depois que a reposição chega a zero, a parcela inteira vai para o aportado. Desfazer o pagamento estorna os dois.
-- **Reposição** (ex.: 50 mil tirados do C+A): quanto falta, botão **+ Repor** para os aportes feitos direto no C+A (não mexe no painel), previsão só com as parcelas e histórico. Some sozinha ao chegar em 100%.
+  - *Conservador* (contratos ligados a uma reposição): a parcela inteira primeiro repõe a reposição, depois devolve o seu capital (sua parte no Emprestado diminui e o dinheiro volta ao Disponível) e só depois de recuperar todo o valor emprestado vira ganho no **Total aportado**.
+  - *Juros → aportado*: os juros de cada parcela somam no Total aportado.
+  - *Não mexer no painel*.
+  - Desfazer um pagamento estorna o que foi lançado no aportado e na reposição.
+- **Reposição** (ex.: 50 mil tirados do C+A): quanto falta, **sua parte do empréstimo** (o que você já repôs; conta como **Emprestado** no painel), botão **+ Repor** (sai do Disponível e vira sua parte; patrimônio não muda), previsão só com as parcelas e histórico. Some sozinha ao chegar em 100%. O Balanço C + A do painel não muda.
 - **Simulador** (recolhível): empréstimo Price ou SAC (IOF opcional, dias até a 1ª parcela, bem em penhor) ou cartão parcelado de 1x a 12x, com os KPIs da simulação, o gráfico contra o CDI e a tabela parcela a parcela. Nada é salvo enquanto só simula.
 - **Clientes**: cadastro simples (nome, CPF, telefone, e-mail, endereço, renda).
 
