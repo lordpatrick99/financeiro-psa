@@ -91,7 +91,7 @@
     sim = { ...PAD, ...JSON.parse(localStorage.getItem(SK) || "{}") };
   } catch {}
   if (!Array.isArray(sim.tx) || sim.tx.length !== 12) sim.tx = MKT.slice();
-  if (!Array.isArray(sim.ex)) sim.ex = [];
+  sim.ex = []; // amortização extra agora é feita dentro do contrato, não no simulador
   sim.data = today(); // a simulação sempre parte de hoje
   const guarda = () => {
     try {
@@ -228,7 +228,7 @@
     dias: Math.max(1, Math.min(180, parseInt(sim.dias) || 30)),
     sis: sim.sis,
     iof: !!sim.iof,
-    ex: sim.ex,
+    ex: [],
     nc: Math.max(1, Math.min(12, parseInt(sim.nc) || 1)),
     tx: sim.tx,
     maq: sim.maq,
@@ -236,8 +236,8 @@
   const calc = () => (sim.modo === "cart" ? calcCart(opts()) : calcEmp(opts()));
 
   // patrimônio do banco: empréstimo (saldo a receber + parcelas reinvestidas no CDI) × o mesmo valor no CDI
-  function serie(R) {
-    const c = Math.pow(1 + cdiA(), 1 / 12) - 1,
+  function serie(R, cdi = cdiA()) {
+    const c = Math.pow(1 + cdi, 1 / 12) - 1,
       H = R.rows.length ? R.rows[R.rows.length - 1].d : 30,
       i = R.i;
     const val = (D0) => {
@@ -281,7 +281,6 @@
     inp("apGarD").value = sim.garD || "";
     inp("apGarV").value = sim.garV ? dec(sim.garV) : "";
     drawTx();
-    drawEx();
   }
   function le() {
     sim.valor = num(inp("apValor").value);
@@ -305,19 +304,6 @@
           `<label>${i + 1}x<input inputmode="decimal" data-tx="${i}" value="${dec(t)}" aria-label="Taxa em ${i + 1} vezes (%)"></label>`,
       )
       .join("");
-  }
-  function drawEx() {
-    inp("apEx").innerHTML = sim.ex.length
-      ? sim.ex
-          .map(
-            (x, k) => `<div class="ap-ex">
-  <label class="fl">Mês<input type="number" min="1" inputmode="numeric" data-k="${k}" data-f="mes" value="${+x.mes || 1}"></label>
-  <label class="fl">Valor (R$)<input inputmode="decimal" data-k="${k}" data-f="valor" value="${dec(x.valor)}"></label>
-  <label class="fl md">Efeito<select data-k="${k}" data-f="modo"><option value="prazo"${x.modo !== "parcela" ? " selected" : ""}>Reduzir prazo</option><option value="parcela"${x.modo === "parcela" ? " selected" : ""}>Reduzir parcela</option></select></label>
-  <button type="button" data-del="${k}" aria-label="Remover amortização">✕</button></div>`,
-          )
-          .join("")
-      : "";
   }
   function drawPre() {
     const t = +sim.taxa;
@@ -369,7 +355,7 @@
     if (!(o.P > 0)) {
       inp("apRes").innerHTML = `<p class="l">Informe o valor liberado ao cliente.</p>`;
       inp("apKpi").innerHTML = "";
-      inp("apSvg").innerHTML = "";
+      gSim.draw(null);
       inp("apParcT").innerHTML = "";
       ultimo = null;
       return;
@@ -435,16 +421,16 @@
       `</div>${eco}${gar}`;
 
     // gráfico
-    inp("apLeg").innerHTML = `<span><i style="background:var(--acc)"></i>Empréstimo</span><span><i style="background:var(--s2)"></i>CDI 100%</span>`;
-    inp("apGrafSub").textContent = `${brl(R.F)} emprestado ou aplicado por ${meses} ${meses === 1 ? "mês" : "meses"}`;
+    inp("apLeg").innerHTML = LEG;
+    inp("apGrafSub").textContent = `· ${brl(R.F)} emprestado ou aplicado por ${meses} ${meses === 1 ? "mês" : "meses"}`;
     inp("apGrafNota").innerHTML = `No fim: emprestando, o AlenBank chega a <b>${brl(G.empF)}</b>; no CDI chegaria a <b>${brl(G.cdiF)}</b>. A linha do empréstimo soma o saldo que o cliente ainda deve com as parcelas já recebidas reaplicadas no CDI, por isso as duas partem do mesmo ponto e a comparação é justa. Não considera inadimplência.`;
-    grafico(G);
+    gSim.draw(G);
 
     // parcela a parcela
     inp("apParcN").textContent =
       `${n} parcela${n > 1 ? "s" : ""} · ${brl(R.pago)}` +
       (emp && R.ex.length ? ` · ${R.ex.length} amortizaç${R.ex.length > 1 ? "ões" : "ão"}` : "");
-    inp("apParcT").innerHTML = tabelaParc(R.rows, emp);
+    inp("apParcT").innerHTML = tabelaParc(R.rows, false);
 
     const temCli = AP() && AP().clientes.length;
     inp("apActNote").textContent = temCli
@@ -464,89 +450,100 @@
     );
   }
 
-  /* ---------- gráfico SVG ---------- */
-  let gUlt = null;
-  let kd = 1;
-  const kfmt = (v) =>
-    v >= 1e6
-      ? "R$ " + dec(v / 1e6, kd) + " mi"
-      : v >= 1e3
-        ? "R$ " + dec(v / 1e3, kd) + " mil"
-        : "R$ " + dec(v, 0);
-  function grafico(G) {
-    gUlt = G;
-    const svg = inp("apSvg"),
-      W = svg.clientWidth || 600,
-      H = 280,
-      L = 64,
-      Rr = 12,
-      T = 12,
-      B = 28;
-    if (!G || !G.pts.length) {
-      svg.innerHTML = "";
-      return;
+  /* ---------- gráfico SVG (um para a simulação, outro para o contrato) ---------- */
+  function mkGraf(svgId, tipId) {
+    let ult = null,
+      kd = 1;
+    const kfmt = (v) =>
+      v >= 1e6
+        ? "R$ " + dec(v / 1e6, kd) + " mi"
+        : v >= 1e3
+          ? "R$ " + dec(v / 1e3, kd) + " mil"
+          : "R$ " + dec(v, 0);
+    const svg = inp(svgId),
+      t = inp(tipId);
+    function draw(G) {
+      ult = G;
+      const W = svg.clientWidth || 600,
+        H = 280,
+        L = 64,
+        Rr = 12,
+        T = 12,
+        B = 28;
+      if (!G || !G.pts.length) {
+        svg.innerHTML = "";
+        return;
+      }
+      const vs = G.pts.flatMap((p) => [p.emp, p.cdi]),
+        mn0 = Math.min(...vs),
+        mx0 = Math.max(...vs),
+        padv = (mx0 - mn0) * 0.08 || mx0 * 0.05 || 1,
+        mn = mn0 - padv,
+        mx = mx0 + padv;
+      const x = (d) => L + (d / (G.H || 1)) * (W - L - Rr),
+        y = (v) => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
+      const path = (k) => G.pts.map((p, i) => (i ? "L" : "M") + x(p.d).toFixed(1) + " " + y(p[k]).toFixed(1)).join("");
+      const ticks = 4,
+        yt = [...Array(ticks + 1)].map((_, i) => mn + ((mx - mn) * i) / ticks),
+        un = mx >= 1e6 ? 1e6 : 1e3,
+        passoY = (mx - mn) / ticks / un;
+      kd = passoY >= 1 ? 0 : passoY >= 0.1 ? 1 : 2;
+      const meses = Math.round(G.H / 30),
+        passo = Math.max(1, Math.ceil(meses / Math.max(2, Math.floor((W - L) / 70)))),
+        xt = [];
+      for (let m = 0; m <= meses; m += passo) xt.push(m);
+      const hj = G.hoje != null && G.hoje > 0 && G.hoje < G.H ? x(G.hoje) : null;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      svg.innerHTML =
+        yt
+          .map(
+            (v) =>
+              `<line class="gx" x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${kfmt(v)}</text>`,
+          )
+          .join("") +
+        xt.map((m) => `<text x="${x(m * 30)}" y="${H - 8}" text-anchor="middle">${m === 0 ? G.zero || "hoje" : m + "m"}</text>`).join("") +
+        (hj != null ? `<line class="gx hj" x1="${hj}" x2="${hj}" y1="${T}" y2="${H - B}"/><text x="${hj + 4}" y="${T + 10}" class="hjt">hoje</text>` : "") +
+        `<path class="a-emp" d="${path("emp")}L${x(G.H)} ${H - B}L${x(0)} ${H - B}Z"/>` +
+        `<path class="l-cdi" d="${path("cdi")}"/><path class="l-emp" d="${path("emp")}"/>` +
+        `<circle cx="${x(G.H)}" cy="${y(G.empF)}" r="4" fill="var(--acc)"/><circle cx="${x(G.H)}" cy="${y(G.cdiF)}" r="4" fill="var(--s2)"/>` +
+        `<line class="cur" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/>`;
+      svg._x = x;
+      svg._L = L;
+      svg._R = W - Rr;
     }
-    const vs = G.pts.flatMap((p) => [p.emp, p.cdi]),
-      mn0 = Math.min(...vs),
-      mx0 = Math.max(...vs),
-      padv = (mx0 - mn0) * 0.08 || mx0 * 0.05 || 1,
-      mn = mn0 - padv,
-      mx = mx0 + padv;
-    const x = (d) => L + (d / (G.H || 1)) * (W - L - Rr),
-      y = (v) => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
-    const path = (k) => G.pts.map((p, i) => (i ? "L" : "M") + x(p.d).toFixed(1) + " " + y(p[k]).toFixed(1)).join("");
-    const ticks = 4,
-      yt = [...Array(ticks + 1)].map((_, i) => mn + ((mx - mn) * i) / ticks),
-      un = mx >= 1e6 ? 1e6 : 1e3,
-      passoY = (mx - mn) / ticks / un;
-    kd = passoY >= 1 ? 0 : passoY >= 0.1 ? 1 : 2;
-    const meses = Math.round(G.H / 30),
-      passo = Math.max(1, Math.ceil(meses / Math.max(2, Math.floor((W - L) / 70)))),
-      xt = [];
-    for (let m = 0; m <= meses; m += passo) xt.push(m);
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML =
-      yt
-        .map(
-          (v) =>
-            `<line class="gx" x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${kfmt(v)}</text>`,
-        )
-        .join("") +
-      xt.map((m) => `<text x="${x(m * 30)}" y="${H - 8}" text-anchor="middle">${m === 0 ? "hoje" : m + "m"}</text>`).join("") +
-      `<path class="a-emp" d="${path("emp")}L${x(G.H)} ${H - B}L${x(0)} ${H - B}Z"/>` +
-      `<path class="l-cdi" d="${path("cdi")}"/><path class="l-emp" d="${path("emp")}"/>` +
-      `<circle cx="${x(G.H)}" cy="${y(G.empF)}" r="4" fill="var(--acc)"/><circle cx="${x(G.H)}" cy="${y(G.cdiF)}" r="4" fill="var(--s2)"/>` +
-      `<line class="cur" id="apCur" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/>`;
-    svg._x = x;
-    svg._L = L;
-    svg._R = W - Rr;
+    function fora() {
+      t.hidden = true;
+      const c = svg.querySelector(".cur");
+      c && c.classList.remove("on");
+    }
+    function tip(e) {
+      if (!ult || !svg._x) return;
+      const r = svg.getBoundingClientRect(),
+        px = e.clientX - r.left;
+      if (px < svg._L - 10 || px > svg._R + 10) return fora();
+      let best = ult.pts[0];
+      for (const p of ult.pts) if (Math.abs(svg._x(p.d) - px) < Math.abs(svg._x(best.d) - px)) best = p;
+      const cx = svg._x(best.d),
+        cur = svg.querySelector(".cur");
+      cur.setAttribute("x1", cx);
+      cur.setAttribute("x2", cx);
+      cur.classList.add("on");
+      const m = Math.round(best.d / 30),
+        dif = best.emp - best.cdi;
+      t.innerHTML = `<b>${m === 0 ? (ult.zero ? "Início" : "Hoje") : "Mês " + m}</b>Empréstimo ${brl(best.emp)}<br>CDI ${brl(best.cdi)}<br><span class="${dif >= 0 ? "pos" : "negt"}">${dif >= 0 ? "+" : "−"}${brl(Math.abs(dif))}</span>`;
+      t.hidden = false;
+      const tw = t.offsetWidth;
+      t.style.left = Math.max(0, Math.min(r.width - tw, cx + 12 + tw > r.width ? cx - tw - 12 : cx + 12)) + "px";
+    }
+    svg.addEventListener("pointermove", tip);
+    svg.addEventListener("pointerdown", tip);
+    svg.addEventListener("pointerleave", fora);
+    new ResizeObserver(() => ult && draw(ult)).observe(svg);
+    return { draw, redraw: () => ult && draw(ult) };
   }
-  function tip(e) {
-    const svg = inp("apSvg"),
-      t = inp("apTip");
-    if (!gUlt || !svg._x) return;
-    const r = svg.getBoundingClientRect(),
-      px = e.clientX - r.left;
-    if (px < svg._L - 10 || px > svg._R + 10) return fora();
-    let best = gUlt.pts[0];
-    for (const p of gUlt.pts) if (Math.abs(svg._x(p.d) - px) < Math.abs(svg._x(best.d) - px)) best = p;
-    const cx = svg._x(best.d),
-      cur = svg.querySelector("#apCur");
-    cur.setAttribute("x1", cx);
-    cur.setAttribute("x2", cx);
-    cur.classList.add("on");
-    const m = Math.round(best.d / 30),
-      dif = best.emp - best.cdi;
-    t.innerHTML = `<b>${m === 0 ? "Hoje" : "Mês " + m}</b>Empréstimo ${brl(best.emp)}<br>CDI ${brl(best.cdi)}<br><span class="${dif >= 0 ? "pos" : "negt"}">${dif >= 0 ? "+" : "−"}${brl(Math.abs(dif))}</span>`;
-    t.hidden = false;
-    const tw = t.offsetWidth;
-    t.style.left = Math.max(0, Math.min(r.width - tw, cx + 12 + tw > r.width ? cx - tw - 12 : cx + 12)) + "px";
-  }
-  function fora() {
-    inp("apTip").hidden = true;
-    const c = inp("apSvg").querySelector("#apCur");
-    c && c.classList.remove("on");
-  }
+  const gSim = mkGraf("apSvg", "apTip"),
+    gCt = mkGraf("apCSvg", "apCTip");
+  const LEG = `<span><i style="background:var(--acc)"></i>Empréstimo</span><span><i style="background:var(--s2)"></i>CDI 100%</span>`;
 
   /* ---------- clientes ---------- */
   const CORES = ["#2457e6", "#0a7a3d", "#c2410c", "#7c4ddb", "#0e7490", "#b91c1c", "#a16207", "#be185d"];
@@ -628,6 +625,7 @@
   }
 
   /* ---------- contratos ---------- */
+  const r2 = (v) => Math.round((+v || 0) * 100) / 100;
   const quitado = (k) => k.parcelas.every((p) => p.pago);
   const aReceber = (k) => k.parcelas.filter((p) => !p.pago).reduce((t, p) => t + p.valor, 0);
   const atrasadas = (k) => k.parcelas.filter((p) => !p.pago && p.venc < today());
@@ -636,6 +634,68 @@
     if (!d) return 0;
     return p.valor * ((+k.multa || 0) / 100) + p.valor * ((+k.mora || 0) / 100) * (d / 30);
   };
+  // parte da parcela que é amortização (o resto é juros)
+  const princ = (p) => Math.max(0, (+p.valor || 0) - (+p.juros || 0));
+  const saldoDev = (k) => k.parcelas.filter((p) => !p.pago).reduce((t, p) => t + princ(p), 0);
+  const recebidoK = (k) => k.parcelas.filter((p) => p.pago).reduce((s, p) => s + (p.pgV ?? p.valor), 0);
+  const amortK = (k) => (k.amort || []).reduce((t, a) => t + (+a.v || 0), 0);
+  const jurosRecK = (k) =>
+    k.parcelas.filter((p) => p.pago).reduce((s, p) => s + Math.max(0, (p.pgV ?? p.valor) - princ(p)), 0);
+  const ganhoK = (k) => recebidoK(k) + aReceber(k) + amortK(k) - (+k.fin || +k.valor || 0) - (+k.maq || 0);
+
+  /* para onde vai o dinheiro de cada parcela recebida */
+  const FLUXO = [
+    ["repor", "Juros → aportado no painel · amortização repõe a reposição"],
+    ["juros", "Juros → aportado no painel"],
+    ["nada", "Não mexer no painel"],
+  ];
+  const fluxoDe = (k) => k.fluxo || "nada";
+  const fluxoTxt = (k) =>
+    fluxoDe(k) === "repor"
+      ? "juros vão para o aportado do painel e a amortização repõe " + ((AP() && AP().repor && AP().repor.origem) || "a reposição")
+      : fluxoDe(k) === "juros"
+        ? "juros vão para o aportado do painel"
+        : "não mexe no painel";
+
+  /* reposição (ex.: 50 mil tirados do C+A que você vai devolvendo) */
+  const repFeito = (r) => r.movs.reduce((t, m) => t + (+m.v || 0), 0);
+  const repRest = (r) => Math.max(0, r2((+r.orig || 0) - repFeito(r)));
+  const repAtiva = () => {
+    const A = AP();
+    return A && A.repor && !A.repor.fim ? A.repor : null;
+  };
+  // dentro do mutate: divide o que entrou entre o aportado do painel e a reposição
+  function credita(S, k, pr, jr, d, ref) {
+    const fx = fluxoDe(k);
+    if (fx === "nada") return { ap: 0, rp: 0 };
+    let ap = jr,
+      rp = 0;
+    if (fx === "repor") {
+      const r = S.alenpay.repor && !S.alenpay.repor.fim ? S.alenpay.repor : null;
+      rp = r ? Math.min(pr, repRest(r)) : 0;
+      if (rp > 0.004) {
+        r.movs.push({ id: uid(), d, v: r2(rp), tipo: "parcela", ct: k.id, ref });
+        if (repRest(r) <= 0.004) r.fim = d;
+      } else rp = 0;
+      ap += pr - rp; // depois de repor tudo, a amortização volta a ser seu dinheiro
+    }
+    ap = r2(ap);
+    if (ap) S.aportado = r2((+S.aportado || 0) + ap);
+    return { ap, rp: r2(rp) };
+  }
+  function estorna(S, k, ref, ap) {
+    if (ap) S.aportado = r2((+S.aportado || 0) - ap);
+    const r = S.alenpay.repor;
+    if (r && r.movs.some((m) => m.ct === k.id && m.ref === ref)) {
+      r.movs = r.movs.filter((m) => !(m.ct === k.id && m.ref === ref));
+      if (repRest(r) > 0.004) r.fim = null;
+    }
+  }
+  const credInfo = (c) =>
+    c.ap || c.rp
+      ? ` · ${c.ap ? brl(c.ap) + " no aportado" : ""}${c.ap && c.rp ? " · " : ""}${c.rp ? brl(c.rp) + " repostos" : ""}`
+      : "";
+
   let ctAbertos = new Set(),
     ctFiltro = "ab";
   function proxNum() {
@@ -672,10 +732,12 @@
     const resumo = emp
       ? `${brl(R.P)} em ${R.rows.length}x ${sim.sis === "sac" ? "(SAC) a partir de" : "de"} ${brl(R.rows[0].p)} · ${pct(R.i)} a.m. · 1º vencimento ${fdate(R.rows[0].venc)}`
       : `${brl(R.P)} em ${R.rows.length}x de ${brl(R.rows[0].p)} no cartão · taxa ${pct(R.t)}`;
+    const fl = repAtiva() ? FLUXO : FLUXO.filter((x) => x[0] !== "repor");
     f.form(
       "Fechar contrato",
       [
         { k: "cli", label: "Cliente", type: "select", options: op, value: cliId || op[0][0] },
+        { k: "fluxo", label: "Ao receber cada parcela", type: "select", options: fl, value: repAtiva() ? "repor" : "juros" },
         { k: "multa", label: "Multa por atraso (%)", type: "text", value: "2" },
         { k: "mora", label: "Juros de mora (% ao mês)", type: "text", value: "1" },
         { k: "obs", label: "Observações do contrato", type: "text", value: "" },
@@ -685,12 +747,12 @@
           setTimeout(() => cliForm(null, (id) => setTimeout(() => contratoForm(id), 60)), 60);
           return;
         }
-        criar(o.cli, num(o.multa), num(o.mora), o.obs);
+        criar(o.cli, num(o.multa), num(o.mora), o.obs, o.fluxo);
       },
       { ok: "Fechar contrato", info: resumo + (sim.gar ? ` · garantia: ${sim.garD || "bem em penhor"}` : "") },
     );
   }
-  function criar(cliId, multa, mora, obs) {
+  function criar(cliId, multa, mora, obs, fluxo) {
     const f = F(),
       R = ultimo,
       c = cliDe(cliId);
@@ -719,7 +781,9 @@
       maq: R.maq || 0,
       cet: R.cet,
       cdi: cdiA(),
-      ex: R.ex.map((e) => ({ mes: +e.mes, valor: +e.valor, modo: e.modo })),
+      ex: [],
+      amort: [],
+      fluxo: fluxo || "juros",
       gar: sim.gar ? { desc: sim.garD || "Bem em penhor", valor: +sim.garV || 0 } : null,
       multa: multa || 0,
       mora: mora || 0,
@@ -727,17 +791,22 @@
       parcelas: R.rows.map((r) => ({
         n: r.k,
         venc: r.venc,
-        valor: Math.round((r.p + r.x) * 100) / 100,
-        juros: Math.round(r.j * 100) / 100,
-        extra: Math.round(r.x * 100) / 100,
+        valor: r2(r.p + r.x),
+        juros: r2(r.j),
+        extra: r2(r.x),
         pago: false,
       })),
     };
     f.mutate(`Contrato ${numC} fechado com ${c.nome}`, (S) => S.alenpay.contratos.unshift(k));
     ctAbertos.add(id);
+    selK = id;
+    try {
+      localStorage.setItem("fpsa_ap_sel", id);
+    } catch {}
     if (inp("apCtrBox").hidden) inp("tgApCtr").click();
     ctFiltro = "ab";
     setSeg(inp("apCtrF"), "f", "ab");
+    renderTop();
     renderCtr();
     setTimeout(() => {
       const el = document.querySelector(`.ap-ct[data-id="${id}"]`);
@@ -749,23 +818,21 @@
     if (!A) return;
     const sec = inp("apCtrC");
     sec.hidden = !A.contratos.length;
+    inp("apRepNova").hidden = !!repAtiva();
     if (!A.contratos.length) return;
     const ab = A.contratos.filter((k) => !quitado(k)),
       hoje = today();
-    const emprestado = ab.reduce((t, k) => t + k.valor, 0),
+    const emprestado = ab.reduce((t, k) => t + saldoDev(k), 0),
       receber = ab.reduce((t, k) => t + aReceber(k), 0),
-      recebido = A.contratos.reduce(
-        (t, k) => t + k.parcelas.filter((p) => p.pago).reduce((s, p) => s + (p.pgV ?? p.valor), 0),
-        0,
-      ),
+      recebido = A.contratos.reduce((t, k) => t + recebidoK(k) + amortK(k), 0),
       jurosAb = ab.reduce((t, k) => t + k.parcelas.filter((p) => !p.pago).reduce((s, p) => s + (p.juros || 0), 0), 0),
       atrV = ab.reduce((t, k) => t + atrasadas(k).reduce((s, p) => s + p.valor, 0), 0),
       nAtr = ab.filter((k) => atrasadas(k).length).length;
-    inp("apCtrSub").textContent = `${A.contratos.length} contrato${A.contratos.length > 1 ? "s" : ""} · ${ab.length} em aberto`;
+    inp("apCtrSub").textContent = `${A.contratos.length} contrato${A.contratos.length > 1 ? "s" : ""} · ${ab.length} em aberto · toque num contrato para vê-lo no topo`;
     inp("apCtrKpi").innerHTML =
-      `<div><span>Emprestado em aberto</span><b>${brl(emprestado)}</b><small>${ab.length} contrato${ab.length === 1 ? "" : "s"}</small></div>` +
+      `<div><span>Saldo devedor</span><b>${brl(emprestado)}</b><small>${ab.length} contrato${ab.length === 1 ? "" : "s"} em aberto</small></div>` +
       `<div><span>A receber</span><b>${brl(receber)}</b><small>${brl(jurosAb)} de juros</small></div>` +
-      `<div><span>Já recebido</span><b>${brl(recebido)}</b><small>todas as parcelas pagas</small></div>` +
+      `<div><span>Já recebido</span><b>${brl(recebido)}</b><small>parcelas e amortizações</small></div>` +
       `<div class="${atrV ? "warn" : ""}"><span>Em atraso</span><b class="${atrV ? "negt" : ""}">${brl(atrV)}</b><small>${nAtr ? nAtr + " contrato" + (nAtr > 1 ? "s" : "") : "tudo em dia"}</small></div>`;
     const L = A.contratos.filter((k) =>
       ctFiltro === "all" ? true : ctFiltro === "q" ? quitado(k) : ctFiltro === "atr" ? atrasadas(k).length : !quitado(k),
@@ -773,6 +840,20 @@
     inp("apCtr").innerHTML = L.length
       ? L.map((k) => ctHtml(k, hoje)).join("")
       : `<div class="vz"><p>${ctFiltro === "atr" ? "Nenhum contrato atrasado." : ctFiltro === "q" ? "Nenhum contrato quitado ainda." : "Nenhum contrato em aberto."}</p></div>`;
+    rolaProx();
+  }
+  // a lista de parcelas abre já na próxima em aberto
+  function rolaProx() {
+    requestAnimationFrame(() =>
+      document.querySelectorAll("#apCtr .ap-ct[open] .ap-rola").forEach((r) => {
+        const tr = r.querySelector("tbody tr:not(.pg)"),
+          th = r.querySelector("thead");
+        if (tr && !r._rolou) {
+          r.scrollTop = Math.max(0, tr.offsetTop - (th ? th.offsetHeight : 0) - 4);
+          r._rolou = 1;
+        }
+      }),
+    );
   }
   function ctHtml(k, hoje) {
     const c = cliDe(k.cli) || { nome: "Cliente removido" },
@@ -781,8 +862,9 @@
       q = quitado(k),
       atr = atrasadas(k),
       prox = k.parcelas.find((p) => !p.pago),
-      recebido = k.parcelas.filter((p) => p.pago).reduce((s, p) => s + (p.pgV ?? p.valor), 0),
-      perc = Math.min(100, (recebido / (k.total || 1)) * 100);
+      recebido = recebidoK(k) + amortK(k),
+      perc = Math.min(100, (recebido / (recebido + aReceber(k) || 1)) * 100),
+      emp = k.tipo !== "cart";
     const st = q
       ? `<span class="ap-st q">Quitado</span>`
       : atr.length
@@ -794,22 +876,34 @@
         const late = !p.pago && p.venc < hoje,
           d = late ? dias(p.venc, hoje) : 0,
           enc = late ? encargos(k, p) : 0;
-        return `<tr class="${p.pago ? "pg" : late ? "atr" : ""}"><td>${p.n}/${tot}</td><td>${fdate(p.venc)}</td><td class="n">${brl(p.valor)}${p.extra ? `<small class="note"> inclui ${brl(p.extra)} extra</small>` : ""}</td><td>${p.pago ? `pago ${fdate(p.pgEm)}${p.pgV != null && Math.abs(p.pgV - p.valor) > 0.005 ? " · " + brl(p.pgV) : ""}` : late ? `<span class="negt">${d} dia${d > 1 ? "s" : ""} de atraso · ${brl(p.valor + enc)} com encargos</span>` : p.venc === hoje ? "vence hoje" : ""}</td><td class="n"><button type="button" class="ap-pay ${p.pago ? "on" : late ? "late" : ""}" data-pay="${k.id}" data-n="${p.n}" aria-label="${p.pago ? "Desfazer pagamento" : "Registrar pagamento"} da parcela ${p.n}">${p.pago ? "✓" : ""}</button></td></tr>`;
+        const cred = p.pago && (p.pgJ || p.pgR) ? `<small class="note"> ${credInfo({ ap: p.pgJ || 0, rp: p.pgR || 0 }).slice(3)}</small>` : "";
+        return `<tr class="${p.pago ? "pg" : late ? "atr" : ""}"><td>${p.n}/${tot}</td><td>${fdate(p.venc)}</td><td class="n">${brl(p.valor)}</td><td class="n ap-mo">${brl(p.juros || 0)}</td><td class="n ap-mo">${brl(princ(p))}</td><td class="ap-mo">${p.pago ? `pago ${fdate(p.pgEm)}${p.pgV != null && Math.abs(p.pgV - p.valor) > 0.005 ? " · " + brl(p.pgV) : ""}${cred}` : late ? `<span class="negt">${d} dia${d > 1 ? "s" : ""} · ${brl(p.valor + enc)} c/ encargos</span>` : p.venc === hoje ? "vence hoje" : ""}</td><td class="n"><button type="button" class="ap-pay ${p.pago ? "on" : late ? "late" : ""}" data-pay="${k.id}" data-n="${p.n}" aria-label="${p.pago ? "Desfazer pagamento" : "Registrar pagamento"} da parcela ${p.n}">${p.pago ? "✓" : ""}</button></td></tr>`;
       })
       .join("");
-    return `<details class="ap-ct" data-id="${k.id}" ${ctAbertos.has(k.id) ? "open" : ""}>
+    const amz = (k.amort || []).length
+      ? `<div class="ap-amzl">${k.amort
+          .map(
+            (a) =>
+              `<div><b>${brl(a.v)}</b> em ${fdate(a.d)} · ${a.modo === "parcela" ? "reduziu a parcela" : "reduziu o prazo"}${a.antes != null ? ` (${a.antes} → ${a.depois} parcelas em aberto)` : ""}${credInfo({ ap: a.ap || 0, rp: a.rp || 0 })}</div>`,
+          )
+          .join("")}</div>`
+      : "";
+    return `<details class="ap-ct${k.id === (ctAtual() || {}).id ? " sel" : ""}" data-id="${k.id}" ${ctAbertos.has(k.id) ? "open" : ""}>
 <summary><div class="t1"><b>${esc(c.nome)}</b><small>${esc(k.num)} · ${tipo} · ${fdate(k.data)}</small></div>
 <div class="v"><b>${brl(k.valor)}</b><small>${pg} de ${tot} pagas</small></div>
 <div class="v hm">${prox ? `<b>${brl(prox.valor)}</b><small>próxima ${fdate(prox.venc)}</small>` : `<b>${brl(recebido)}</b><small>recebido</small>`}</div>
 <div>${st}</div><div class="pr"><i style="width:${perc}%"></i></div></summary>
 <div class="bd"><div class="tools">
 <button type="button" class="sm pri" data-pdf="${k.id}">Contrato em PDF</button>
+${q || !emp ? "" : `<button type="button" class="sm" data-amz="${k.id}">Amortizar</button>`}
 ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipado</button>`}
 <button type="button" class="sm" data-ced="${k.id}">Editar</button></div>
-<p class="note note-w">${brl(k.total)} no total · ${k.tipo === "cart" ? `taxa ${pct(k.tCart)} (${pct(k.taxa)} a.m.)` : `${pct(k.taxa)} a.m. · CET ${pct(k.cet)} a.m.`} · ganho previsto ${brl(k.ganho)} · multa ${dec(k.multa, 1)}% + mora ${dec(k.mora, 1)}% a.m.${k.gar ? ` · garantia: ${esc(k.gar.desc)}${k.gar.valor ? " (" + brl(k.gar.valor) + ")" : ""}` : ""}${k.obs ? " · " + esc(k.obs) : ""}</p>
-<div class="scroll"><table class="ap-t"><thead><tr><th>Parcela</th><th>Vencimento</th><th class="n">Valor</th><th>Situação</th><th class="n">Pago</th></tr></thead><tbody>${linhas}</tbody></table></div></div></details>`;
+<p class="note note-w">${brl(k.total)} no total · ${k.tipo === "cart" ? `taxa ${pct(k.tCart)} (${pct(k.taxa)} a.m.)` : `${pct(k.taxa)} a.m. · CET ${pct(k.cet)} a.m.`} · saldo devedor ${brl(saldoDev(k))} · multa ${dec(k.multa, 1)}% + mora ${dec(k.mora, 1)}% a.m. · ao receber: ${fluxoTxt(k)}${k.gar ? ` · garantia: ${esc(k.gar.desc)}${k.gar.valor ? " (" + brl(k.gar.valor) + ")" : ""}` : ""}${k.obs ? " · " + esc(k.obs) : ""}</p>
+${amz}
+<div class="rola ap-rola"><table class="ap-t"><thead><tr><th>Parcela</th><th>Vencimento</th><th class="n">Valor</th><th class="n ap-mo">Juros</th><th class="n ap-mo">Amortização</th><th class="ap-mo">Situação</th><th class="n">Pago</th></tr></thead><tbody>${linhas}</tbody></table></div></div></details>`;
   }
   const ctDe = (id) => AP().contratos.find((k) => k.id === id);
+  const kS = (S, id) => S.alenpay.contratos.find((x) => x.id === id);
   function pagar(id, n) {
     const f = F(),
       k = ctDe(id),
@@ -817,31 +911,52 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
       c = cliDe(k && k.cli) || { nome: "" };
     if (!p) return;
     if (p.pago) {
-      f.mutate(`Pagamento da parcela ${n}/${k.parcelas.length} de ${c.nome} desfeito`, (S) => {
-        const z = S.alenpay.contratos.find((x) => x.id === id).parcelas.find((x) => x.n === n);
-        z.pago = false;
-        delete z.pgEm;
-        delete z.pgV;
-      });
+      const volta = (p.pgJ || 0) + (p.pgR || 0);
+      f.mutate(
+        `Pagamento da parcela ${n}/${k.parcelas.length} de ${c.nome} desfeito${volta ? " (estornado do painel e da reposição)" : ""}`,
+        (S) => {
+          const kk = kS(S, id),
+            z = kk.parcelas.find((x) => x.n === n);
+          estorna(S, kk, "p" + n, z.pgJ || 0);
+          z.pago = false;
+          delete z.pgEm;
+          delete z.pgV;
+          delete z.pgJ;
+          delete z.pgR;
+        },
+      );
       return;
     }
-    const enc = encargos(k, p);
+    const enc = encargos(k, p),
+      fx = fluxoDe(k);
     f.form(
       `Receber parcela ${n}/${k.parcelas.length}`,
       [
         { k: "v", label: "Valor recebido (R$)", type: "money", value: (Math.round((p.valor + enc) * 100) / 100).toFixed(2), req: 1 },
         { k: "d", label: "Data do pagamento", type: "date", value: today(), req: 1 },
       ],
-      (o) =>
+      (o) => {
+        let cr = { ap: 0, rp: 0 };
         f.mutate(`Parcela ${n}/${k.parcelas.length} de ${c.nome} recebida`, (S) => {
-          const z = S.alenpay.contratos.find((x) => x.id === id).parcelas.find((x) => x.n === n);
+          const kk = kS(S, id),
+            z = kk.parcelas.find((x) => x.n === n),
+            v = +o.v || 0,
+            pr = Math.min(v, princ(z));
           z.pago = true;
           z.pgEm = o.d || today();
           z.pgV = o.v;
-        }),
+          cr = credita(S, kk, pr, v - pr, z.pgEm, "p" + n);
+          z.pgJ = cr.ap;
+          z.pgR = cr.rp;
+        });
+        if (cr.ap || cr.rp) F().toast(`Parcela ${n} recebida${credInfo(cr)}`);
+        fimRep();
+      },
       {
         ok: "Registrar",
-        info: `${c.nome} · vencimento ${fdate(p.venc)} · parcela ${brl(p.valor)}${enc ? ` + ${brl(enc)} de multa e mora` : ""}`,
+        info:
+          `${c.nome} · vencimento ${fdate(p.venc)} · parcela ${brl(p.valor)} (${brl(p.juros || 0)} juros + ${brl(princ(p))} amortização)${enc ? ` + ${brl(enc)} de multa e mora` : ""}` +
+          (fx === "nada" ? "" : ` · ao registrar: ${fluxoTxt(k)}.`),
       },
     );
   }
@@ -863,22 +978,107 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
         { k: "v", label: "Valor da quitação (R$)", type: "money", value: (Math.round(saldo * 100) / 100).toFixed(2), req: 1 },
         { k: "d", label: "Data", type: "date", value: hoje, req: 1 },
       ],
-      (o) =>
+      (o) => {
         f.mutate(`Contrato ${k.num} de ${c.nome} quitado`, (S) => {
-          const z = S.alenpay.contratos.find((x) => x.id === id),
+          const z = kS(S, id),
             r = saldo ? o.v / saldo : 1;
           let i = 0;
           for (const p of z.parcelas)
             if (!p.pago) {
               p.pago = true;
               p.pgEm = o.d || hoje;
-              p.pgV = Math.round(pv[i++] * r * 100) / 100;
+              p.pgV = r2(pv[i++] * r);
+              const pr = Math.min(p.pgV, princ(p)),
+                cr = credita(S, z, pr, p.pgV - pr, p.pgEm, "p" + p.n);
+              p.pgJ = cr.ap;
+              p.pgR = cr.rp;
             }
           z.quitadoEm = o.d || hoje;
-        }),
+        });
+        fimRep();
+      },
       {
         ok: "Quitar",
-        info: `${ab.length} parcela${ab.length > 1 ? "s" : ""} em aberto somam ${brl(nominal)}. Trazendo a valor presente a ${pct(k.taxa)} a.m., o saldo hoje é ${brl(saldo)}: desconto de ${brl(nominal - saldo)} nos juros futuros.`,
+        info: `${ab.length} parcela${ab.length > 1 ? "s" : ""} em aberto somam ${brl(nominal)}. Trazendo a valor presente a ${pct(k.taxa)} a.m., o saldo hoje é ${brl(saldo)}: desconto de ${brl(nominal - saldo)} nos juros futuros.${fluxoDe(k) === "nada" ? "" : " Ao quitar: " + fluxoTxt(k) + "."}`,
+      },
+    );
+  }
+  // recalcula as parcelas em aberto depois de uma amortização extra (dentro do mutate)
+  function reamortiza(z, v, modo) {
+    const ab = z.parcelas.filter((p) => !p.pago).sort((a, b) => a.n - b.n),
+      m = ab.length,
+      i = +z.taxa || 0,
+      sac = z.sis === "sac";
+    if (!m) return { antes: 0, depois: 0 };
+    let bal = ab.reduce((t, p) => t + princ(p), 0) - v,
+      pmt,
+      am;
+    if (modo === "parcela") {
+      pmt = i ? (bal * i) / (1 - Math.pow(1 + i, -m)) : bal / m;
+      am = bal / m;
+    } else {
+      pmt = ab[0].valor - (ab[0].extra || 0);
+      am = princ(ab[0]) - (ab[0].extra || 0);
+    }
+    const novas = [];
+    for (let q = 0; q < m && bal > 0.005; q++) {
+      const j = bal * i;
+      let a = sac ? am : pmt - j;
+      if (!(a > 0) || a > bal || q === m - 1) a = bal;
+      bal -= a;
+      novas.push({ n: ab[q].n, venc: ab[q].venc, valor: r2(a + j), juros: r2(j), extra: 0, pago: false });
+    }
+    z.parcelas = z.parcelas
+      .filter((p) => p.pago)
+      .concat(novas)
+      .sort((a, b) => a.n - b.n);
+    z.n = z.parcelas.length;
+    z.total = r2(recebidoK(z) + aReceber(z) + amortK(z) + v);
+    z.juros = r2(z.total - (+z.fin || +z.valor));
+    z.ganho = r2(z.juros - (+z.maq || 0));
+    return { antes: m, depois: novas.length };
+  }
+  function amortizar(id) {
+    const f = F(),
+      k = ctDe(id),
+      c = cliDe(k.cli) || { nome: "" },
+      B = saldoDev(k),
+      ab = k.parcelas.filter((p) => !p.pago).length;
+    f.form(
+      `Amortizar ${k.num}`,
+      [
+        { k: "v", label: "Valor da amortização (R$)", type: "money", value: "", req: 1 },
+        { k: "d", label: "Data em que recebeu", type: "date", value: today(), req: 1 },
+        {
+          k: "m",
+          label: "Efeito",
+          type: "radio",
+          options: [
+            ["prazo", "Reduzir prazo", "mesma parcela, termina antes (economiza mais juros)"],
+            ["parcela", "Reduzir parcela", "mesmo número de parcelas, valor menor"],
+          ],
+          value: "prazo",
+        },
+      ],
+      (o) => {
+        const v = Math.min(+o.v || 0, B);
+        if (!(v > 0)) return;
+        let res = null;
+        f.mutate(`Amortização de ${brl(v)} no contrato ${k.num} de ${c.nome}`, (S) => {
+          const z = kS(S, id),
+            aid = uid(),
+            d = o.d || today();
+          res = reamortiza(z, v, o.m);
+          const cr = credita(S, z, v, 0, d, "a" + aid);
+          z.amort = z.amort || [];
+          z.amort.push({ id: aid, d, v: r2(v), modo: o.m, ap: cr.ap, rp: cr.rp, antes: res.antes, depois: res.depois });
+          if (z.parcelas.every((p) => p.pago)) z.quitadoEm = d;
+        });
+        fimRep();
+      },
+      {
+        ok: "Amortizar",
+        info: `${c.nome} · saldo devedor hoje ${brl(B)} (parte de amortização das ${ab} parcelas em aberto). O valor abate esse saldo e as parcelas em aberto são recalculadas a ${pct(k.taxa)} a.m.${fluxoDe(k) === "repor" ? " A amortização entra na reposição." : fluxoDe(k) === "juros" ? " Amortização é devolução do capital: não soma no aportado." : ""}`,
       },
     );
   }
@@ -886,9 +1086,11 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
     const f = F(),
       k = ctDe(id),
       c = cliDe(k.cli) || { nome: "" };
+    const temRep = (AP().repor && !AP().repor.fim) || fluxoDe(k) === "repor";
     f.form(
       `Contrato ${k.num}`,
       [
+        { k: "fluxo", label: "Ao receber cada parcela", type: "select", options: temRep ? FLUXO : FLUXO.filter((x) => x[0] !== "repor"), value: fluxoDe(k) },
         { k: "multa", label: "Multa por atraso (%)", type: "text", value: dec(k.multa, 2) },
         { k: "mora", label: "Juros de mora (% ao mês)", type: "text", value: dec(k.mora, 2) },
         { k: "gd", label: "Garantia (deixe vazio se não tiver)", type: "text", value: k.gar ? k.gar.desc : "" },
@@ -897,21 +1099,233 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
       ],
       (o) =>
         f.mutate(`Contrato ${k.num} atualizado`, (S) => {
-          const z = S.alenpay.contratos.find((x) => x.id === id);
+          const z = kS(S, id);
+          z.fluxo = o.fluxo || "nada";
           z.multa = num(o.multa);
           z.mora = num(o.mora);
           z.gar = o.gd ? { desc: o.gd, valor: o.gv || 0 } : null;
           z.obs = o.obs;
         }),
       {
-        info: `${c.nome} · ${brl(k.valor)} em ${k.n}x`,
+        info: `${c.nome} · ${brl(k.valor)} em ${k.n}x · mudar o destino vale para os próximos pagamentos`,
         del: () =>
-          f.mutate(`Contrato ${k.num} de ${c.nome} excluído`, (S) => {
+          f.mutate(`Contrato ${k.num} de ${c.nome} excluído (lançamentos no painel e na reposição estornados)`, (S) => {
+            const z = kS(S, id);
+            z.parcelas.filter((p) => p.pago).forEach((p) => estorna(S, z, "p" + p.n, p.pgJ || 0));
+            (z.amort || []).forEach((a) => estorna(S, z, "a" + a.id, a.ap || 0));
             S.alenpay.contratos = S.alenpay.contratos.filter((x) => x.id !== id);
           }),
       },
     );
   }
+
+  /* ---------- contrato no topo (KPIs + gráfico) ---------- */
+  let selK = null;
+  try {
+    selK = localStorage.getItem("fpsa_ap_sel");
+  } catch {}
+  function ctAtual() {
+    const A = AP();
+    if (!A || !A.contratos.length) return null;
+    return A.contratos.find((k) => k.id === selK) || A.contratos.find((k) => !quitado(k)) || A.contratos[0];
+  }
+  function serieCt(k) {
+    const B0 = k.parcelas.reduce((t, p) => t + princ(p), 0) + amortK(k);
+    const ev = k.parcelas.map((p) => ({
+      d: Math.max(0, dias(k.data, p.pago && p.pgEm && p.pgEm < p.venc ? p.pgEm : p.venc)),
+      p: p.pago ? (p.pgV ?? p.valor) : p.valor,
+      x: 0,
+      pr: princ(p),
+    }));
+    (k.amort || []).forEach((a) => ev.push({ d: Math.max(0, dias(k.data, a.d)), p: 0, x: +a.v, pr: +a.v }));
+    ev.sort((a, b) => a.d - b.d);
+    let bal = B0;
+    const rows = ev.map((e, q) => {
+      bal -= e.pr;
+      return { k: q + 1, d: e.d, p: e.p, x: e.x, bal: Math.max(0, bal) };
+    });
+    const G = serie({ tipo: "emp", P: k.valor, F: B0, i: +k.taxa || 0, rows }, +k.cdi || cdiA());
+    G.zero = "início";
+    G.hoje = dias(k.data, today());
+    G.F = B0;
+    return G;
+  }
+  function renderTop() {
+    const A = AP(),
+      sec = inp("apTopC"),
+      k = ctAtual();
+    sec.hidden = !k;
+    if (!k) return;
+    const c = cliDe(k.cli) || { nome: "Cliente removido" },
+      L = A.contratos.slice().sort((a, b) => quitado(a) - quitado(b));
+    inp("apKsel").innerHTML =
+      L.length > 1
+        ? L.map(
+            (x) =>
+              `<button type="button" data-sel="${x.id}" class="${x.id === k.id ? "on" : ""}" aria-pressed="${x.id === k.id}">${esc((cliDe(x.cli) || { nome: "?" }).nome.split(" ")[0])} · ${esc(x.num.slice(-3))}${quitado(x) ? " ✓" : ""}</button>`,
+          ).join("")
+        : "";
+    const tipo = k.tipo === "cart" ? "Cartão" : k.sis === "sac" ? "SAC" : "Price";
+    inp("apTopT").textContent = `${c.nome} · ${k.num}`;
+    inp("apTopSub").textContent = `${tipo} · ${brl(k.valor)} liberados em ${fdate(k.data)} · ${k.parcelas.length}x · ${pct(k.taxa)} a.m.`;
+    const G = serieCt(k),
+      pg = k.parcelas.filter((p) => p.pago).length,
+      tot = k.parcelas.length,
+      prox = k.parcelas.find((p) => !p.pago),
+      atr = atrasadas(k),
+      ganho = ganhoK(k),
+      jr = jurosRecK(k),
+      sd = saldoDev(k),
+      extra = G.empF - G.cdiF,
+      rendCdi = G.cdiF - G.F,
+      meses = Math.max(1, Math.round(G.H / 30.4375));
+    const t = [
+      ["ap-hi", "AlenBank ganha neste contrato", brl(ganho), `${pct(ganho / (k.valor || 1), 1)} sobre ${brl(k.valor)} em ${meses} meses`],
+      ["", "Juros já recebidos", brl(jr), `${pg} de ${tot} parcelas pagas${fluxoDe(k) !== "nada" ? " · vão pro aportado" : ""}`],
+      ["", "Saldo devedor", brl(sd), `a receber ${brl(aReceber(k))} com juros`],
+      atr.length
+        ? ["ap-dn", "Em atraso", brl(atr.reduce((s, p) => s + p.valor + encargos(k, p), 0)), `${atr.length} parcela${atr.length > 1 ? "s" : ""} · desde ${fdate(atr[0].venc)}`]
+        : ["", prox ? "Próxima parcela" : "Contrato", prox ? brl(prox.valor) : "Quitado", prox ? `vence ${fdate(prox.venc)} · ${prox.n}/${tot}` : fdate(k.quitadoEm)],
+      [extra >= 0 ? "ap-up" : "ap-dn", "Ganho acima do CDI", `${extra >= 0 ? "+" : "−"}${brl(Math.abs(extra))}`, `no CDI ${pct(+k.cdi || cdiA())} renderia ${brl(rendCdi)}`],
+    ];
+    inp("apCKpi").innerHTML = t
+      .map(
+        ([cl, a, b, s]) =>
+          `<div class="${cl}"><span>${a}</span><b class="${cl === "ap-up" ? "pos" : cl === "ap-dn" ? "negt" : ""}">${b}</b><small>${s}</small></div>`,
+      )
+      .join("");
+    inp("apCLeg").innerHTML = LEG;
+    inp("apCGrafSub").textContent = `· ${brl(+k.fin || G.F)} emprestados a ${c.nome.split(" ")[0]} ou aplicados por ${meses} meses`;
+    inp("apCGrafNota").innerHTML = `No fim do contrato: emprestando, chega a <b>${brl(G.empF)}</b>; no CDI chegaria a <b>${brl(G.cdiF)}</b>. Usa as parcelas reais do contrato (pagas, em aberto e amortizações), reaplicadas no CDI conforme entram. Não considera inadimplência.`;
+    gCt.draw(G);
+  }
+
+  /* ---------- reposição ---------- */
+  function semente() {
+    // configuração inicial: 50 mil tirados do C+A para o contrato de 50 mil (Talita)
+    const A = AP();
+    if (!A || "repor" in A) return;
+    const k = A.contratos.find((x) => x.tipo === "emp" && Math.abs(x.valor - 50000) < 0.01 && !quitado(x));
+    if (!k) return;
+    A.repor = { id: uid(), orig: 50000, origem: "C+A", desde: "2027-01-01", movs: [], fim: null };
+    if (!k.fluxo) k.fluxo = "repor";
+  }
+  function fimRep() {
+    const A = AP();
+    if (A && A.repor && A.repor.fim && !A.repor.avisado) {
+      A.repor.avisado = 1;
+      setTimeout(() => F().toast(`${A.repor.origem} reposto 100% (${brl(A.repor.orig)}). O bloco da reposição saiu da tela.`), 900);
+    }
+  }
+  function renderRep() {
+    const A = AP(),
+      sec = inp("apRepC"),
+      r = A && A.repor;
+    sec.hidden = !(r && !r.fim);
+    if (sec.hidden) return;
+    const feito = repFeito(r),
+      rest = repRest(r),
+      pc = r.orig ? Math.min(1, feito / r.orig) : 0,
+      man = r.movs.filter((m) => m.tipo === "manual"),
+      vMan = man.reduce((t, m) => t + m.v, 0),
+      vPar = feito - vMan,
+      ligados = A.contratos.filter((k) => fluxoDe(k) === "repor" && !quitado(k));
+    // só com as parcelas: quando a amortização das parcelas em aberto cobre o que falta
+    let acc = 0,
+      quando = null;
+    const futuras = ligados
+      .flatMap((k) => k.parcelas.filter((p) => !p.pago))
+      .sort((a, b) => (a.venc < b.venc ? -1 : 1));
+    for (const p of futuras) {
+      acc += princ(p);
+      if (acc >= rest - 0.004) {
+        quando = p.venc;
+        break;
+      }
+    }
+    const am1 = futuras.length ? princ(futuras[0]) : 0;
+    inp("apRepT").textContent = `Reposição ${r.origem}`;
+    inp("apRepSub").textContent = `${brl(r.orig)} tirados do ${r.origem}${ligados.length ? " para " + ligados.map((k) => k.num).join(", ") : ""} · repondo desde ${fdate(r.desde)} · o painel não muda`;
+    inp("apRepBar").firstElementChild.style.width = pc * 100 + "%";
+    inp("apRepKpi").innerHTML =
+      `<div class="ap-hi"><span>Falta repor no ${esc(r.origem)}</span><b>${brl(rest)}</b><small>${pct(1 - pc, 1)} de ${brl(r.orig)}</small></div>` +
+      `<div><span>Já reposto</span><b class="pos">${brl(feito)}</b><small>${pct(pc, 1)} concluído</small></div>` +
+      `<div><span>Seus aportes</span><b>${brl(vMan)}</b><small>${man.length} aporte${man.length === 1 ? "" : "s"} manual${man.length === 1 ? "" : "is"}</small></div>` +
+      `<div><span>Pela amortização</span><b>${brl(vPar)}</b><small>parcelas pagas do contrato</small></div>` +
+      `<div><span>Só com as parcelas</span><b>${quando ? fdate(quando).slice(3) : "—"}</b><small>${am1 ? `~${brl(am1)}/mês de amortização agora` : "sem contrato ligado"}</small></div>`;
+    inp("apRepNota").textContent = `Quando você marca uma parcela como paga, os juros entram no Total aportado do painel (seu ganho) e a amortização abate aqui. Use “+ Repor” para cada aporte que fizer direto no ${r.origem}: ele só abate aqui e não mexe no painel. Ao chegar em 100%, este bloco some sozinho.`;
+    const nm = (m) => {
+      if (m.tipo === "manual") return "Aporte" + (m.obs ? " · " + esc(m.obs) : "");
+      const k = A.contratos.find((x) => x.id === m.ct);
+      return (String(m.ref).startsWith("a") ? "Amortização extra" : `Parcela ${String(m.ref).slice(1)}`) + (k ? " · " + esc(k.num) : "");
+    };
+    const mv = r.movs.slice().sort((a, b) => (a.d < b.d ? 1 : -1));
+    inp("apRepHN").textContent = mv.length ? `${mv.length} movimento${mv.length > 1 ? "s" : ""}` : "nenhum ainda";
+    inp("apRepT2").innerHTML = mv.length
+      ? `<thead><tr><th>Data</th><th>Origem</th><th class="n">Valor</th><th></th></tr></thead><tbody>${mv
+          .map(
+            (m) =>
+              `<tr><td>${fdate(m.d)}</td><td>${nm(m)}</td><td class="n">${brl(m.v)}</td><td class="n">${m.tipo === "manual" ? `<button type="button" class="sm" data-rdel="${m.id}" aria-label="Remover aporte">✕</button>` : ""}</td></tr>`,
+          )
+          .join("")}</tbody>`
+      : `<tbody><tr><td class="empty">Nada reposto ainda. O primeiro aporte está previsto para ${fdate(r.desde)}.</td></tr></tbody>`;
+  }
+  function repAdd() {
+    const f = F(),
+      r = repAtiva();
+    if (!f || !f.need() || !r) return;
+    const rest = repRest(r);
+    f.form(
+      `Repor ${r.origem}`,
+      [
+        { k: "v", label: "Valor aportado no " + r.origem + " (R$)", type: "money", value: "", req: 1 },
+        { k: "d", label: "Data", type: "date", value: today(), req: 1 },
+        { k: "obs", label: "Observação (opcional)", type: "text", value: "" },
+      ],
+      (o) => {
+        const v = Math.min(+o.v || 0, rest);
+        if (!(v > 0)) return;
+        f.mutate(`Reposição ${r.origem}: +${brl(v)} (falta ${brl(rest - v)})`, (S) => {
+          const z = S.alenpay.repor;
+          z.movs.push({ id: uid(), d: o.d || today(), v: r2(v), tipo: "manual", obs: o.obs || "" });
+          if (repRest(z) <= 0.004) z.fim = o.d || today();
+        });
+        fimRep();
+      },
+      { ok: "Repor", info: `Falta ${brl(rest)}. Abate só aqui: o Disponível, o aportado e o Balanço C + A do painel continuam como estão.` },
+    );
+  }
+  function repForm(novo) {
+    const f = F();
+    if (!f || !f.need()) return;
+    const r = novo ? { orig: 50000, origem: "C+A", desde: today() } : AP().repor;
+    f.form(
+      novo ? "Nova reposição" : `Reposição ${r.origem}`,
+      [
+        { k: "orig", label: "Valor retirado (R$)", type: "money", value: r.orig, req: 1 },
+        { k: "origem", label: "De onde saiu", type: "text", value: r.origem, req: 1 },
+        { k: "desde", label: "Começo da reposição", type: "date", value: r.desde },
+      ],
+      (o) =>
+        f.mutate(novo ? `Reposição ${o.origem} de ${brl(o.orig)} criada` : `Reposição ${o.origem} atualizada`, (S) => {
+          if (novo) S.alenpay.repor = { id: uid(), orig: o.orig, origem: o.origem, desde: o.desde || today(), movs: [], fim: null };
+          else {
+            Object.assign(S.alenpay.repor, { orig: o.orig, origem: o.origem, desde: o.desde || S.alenpay.repor.desde });
+            S.alenpay.repor.fim = repRest(S.alenpay.repor) <= 0.004 ? today() : null;
+          }
+        }),
+      novo
+        ? { ok: "Criar", info: "Dinheiro que você tirou de algum lugar (sem mexer no painel) e vai devolvendo com aportes e com a amortização dos contratos marcados para repor." }
+        : {
+            info: `Já reposto ${brl(repFeito(r))}. Excluir apaga a reposição e os movimentos dela (o aportado do painel não muda).`,
+            del: () =>
+              f.mutate(`Reposição ${r.origem} excluída`, (S) => {
+                S.alenpay.repor = null;
+              }),
+          },
+    );
+  }
+
   const credor = () => ({
     nome: "Patrick Souza de Alencar",
     doc: "",
@@ -1085,9 +1499,12 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
 
   /* ---------- tudo junto ---------- */
   function renderAll() {
+    semente();
     renderSim();
-    renderCli();
+    renderTop();
     renderCtr();
+    renderRep();
+    renderCli();
   }
   window.APrender = renderAll;
 
@@ -1146,34 +1563,6 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
     guarda();
     renderSim();
   });
-  inp("apAddEx").addEventListener("click", () => {
-    const ult = sim.ex.length ? +sim.ex[sim.ex.length - 1].mes : 0;
-    sim.ex.push({
-      mes: Math.min(Math.max(1, (parseInt(sim.n) || 2) - 1), ult + 3 || 3),
-      valor: Math.round((+sim.valor || 0) * 0.1),
-      modo: "prazo",
-    });
-    drawEx();
-    guarda();
-    renderSim();
-  });
-  inp("apEx").addEventListener("input", (e) => {
-    const t = e.target,
-      k = t.dataset.k;
-    if (k == null) return;
-    const f = t.dataset.f;
-    sim.ex[k][f] = f === "modo" ? t.value : f === "mes" ? Math.max(1, parseInt(t.value) || 1) : num(t.value);
-    guarda();
-    renderSim();
-  });
-  inp("apEx").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-del]");
-    if (!b) return;
-    sim.ex.splice(+b.dataset.del, 1);
-    drawEx();
-    guarda();
-    renderSim();
-  });
   inp("apFechar").addEventListener("click", fechar);
   inp("apNovoCli").addEventListener("click", () => cliForm(null));
   inp("apCliF").addEventListener("input", renderCli);
@@ -1195,6 +1584,7 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
       const el = e.target.closest && e.target.closest(".ap-ct");
       if (!el) return;
       el.open ? ctAbertos.add(el.dataset.id) : ctAbertos.delete(el.dataset.id);
+      if (el.open) rolaProx();
     },
     true,
   );
@@ -1205,14 +1595,44 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
     else if (b.dataset.pdf) pdfContrato(b.dataset.pdf);
     else if (b.dataset.quit) quitar(b.dataset.quit);
     else if (b.dataset.ced) editarCt(b.dataset.ced);
+    else if (b.dataset.amz) amortizar(b.dataset.amz);
   });
-  const svg = inp("apSvg");
-  svg.addEventListener("pointermove", tip);
-  svg.addEventListener("pointerdown", tip);
-  svg.addEventListener("pointerleave", fora);
-  const ro = new ResizeObserver(() => gUlt && grafico(gUlt));
-  ro.observe(svg);
-
+  // abrir um contrato na lista mostra ele no topo
+  inp("apCtr").addEventListener("click", (e) => {
+    const s = e.target.closest(".ap-ct > summary");
+    if (!s) return;
+    const id = s.parentElement.dataset.id;
+    if (id === selK) return;
+    selK = id;
+    try {
+      localStorage.setItem("fpsa_ap_sel", id);
+    } catch {}
+    renderTop();
+    document.querySelectorAll("#apCtr .ap-ct").forEach((el) => el.classList.toggle("sel", el.dataset.id === id));
+  });
+  inp("apKsel").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sel]");
+    if (!b) return;
+    selK = b.dataset.sel;
+    try {
+      localStorage.setItem("fpsa_ap_sel", selK);
+    } catch {}
+    renderTop();
+    document.querySelectorAll("#apCtr .ap-ct").forEach((el) => el.classList.toggle("sel", el.dataset.id === selK));
+  });
+  inp("apRepAdd").addEventListener("click", repAdd);
+  inp("apRepEd").addEventListener("click", () => repForm(false));
+  inp("apRepNova").addEventListener("click", () => repForm(true));
+  inp("apRepT2").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rdel]");
+    if (!b) return;
+    const m = AP().repor.movs.find((x) => x.id === b.dataset.rdel);
+    m &&
+      F().mutate(`Aporte de ${brl(m.v)} removido da reposição`, (S) => {
+        S.alenpay.repor.movs = S.alenpay.repor.movs.filter((x) => x.id !== m.id);
+        S.alenpay.repor.fim = null;
+      });
+  });
   // seções recolhíveis (mesmo padrão das outras abas); a escolha fica salva no aparelho
   function sanfona(secId, btnId, boxId, chave, padrao, aoAbrir) {
     const b = inp(btnId),
@@ -1242,8 +1662,7 @@ ${q ? "" : `<button type="button" class="sm" data-quit="${k.id}">Quitar antecipa
     } catch {}
     abre(v == null ? padrao : v === "1", false);
   }
-  sanfona("apGrafC", "tgApGraf", "apGrafBox", "fpsa_ap_graf", true, () => gUlt && grafico(gUlt));
-  sanfona("apParcC", "tgApParc", "apParcBox", "fpsa_ap_parc", false);
+  sanfona("apSim", "tgApSim", "apSimBox", "fpsa_ap_sim_ab", false, () => gSim.redraw());
   sanfona("apCtrC", "tgApCtr", "apCtrBox", "fpsa_ap_ctr", true);
   inp("apGd").open = !!sim.gar;
 
