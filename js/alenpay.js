@@ -451,7 +451,7 @@
   }
 
   /* ---------- gráfico SVG (um para a simulação, outro para o contrato) ---------- */
-  function mkGraf(svgId, tipId) {
+  function mkGraf(svgId, tipId, alt = 280) {
     let ult = null,
       kd = 1;
     const kfmt = (v) =>
@@ -465,7 +465,7 @@
     function draw(G) {
       ult = G;
       const W = svg.clientWidth || 600,
-        H = 280,
+        H = alt,
         L = 64,
         Rr = 12,
         T = 12,
@@ -483,7 +483,7 @@
       const x = (d) => L + (d / (G.H || 1)) * (W - L - Rr),
         y = (v) => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
       const path = (k) => G.pts.map((p, i) => (i ? "L" : "M") + x(p.d).toFixed(1) + " " + y(p[k]).toFixed(1)).join("");
-      const ticks = 4,
+      const ticks = H < 200 ? 2 : 4,
         yt = [...Array(ticks + 1)].map((_, i) => mn + ((mx - mn) * i) / ticks),
         un = mx >= 1e6 ? 1e6 : 1e3,
         passoY = (mx - mn) / ticks / un;
@@ -541,8 +541,8 @@
     new ResizeObserver(() => ult && draw(ult)).observe(svg);
     return { draw, redraw: () => ult && draw(ult) };
   }
-  const gSim = mkGraf("apSvg", "apTip"),
-    gCt = mkGraf("apCSvg", "apCTip");
+  const gSim = mkGraf("apSvg", "apTip", 220),
+    gCt = mkGraf("apCSvg", "apCTip", 150);
   const LEG = `<span><i style="background:var(--acc)"></i>Empréstimo</span><span><i style="background:var(--s2)"></i>CDI 100%</span>`;
 
   /* ---------- clientes ---------- */
@@ -1235,7 +1235,7 @@ ${amz}
       .join("");
     inp("apCLeg").innerHTML = LEG;
     inp("apCGrafSub").textContent = `· ${brl(+k.fin || G.F)} emprestados a ${c.nome.split(" ")[0]} ou aplicados por ${meses} meses`;
-    inp("apCGrafNota").innerHTML = `No fim do contrato: emprestando, chega a <b>${brl(G.empF)}</b>; no CDI chegaria a <b>${brl(G.cdiF)}</b>. Usa as parcelas reais do contrato (pagas, em aberto e amortizações), reaplicadas no CDI conforme entram. Não considera inadimplência.`;
+    inp("apCGrafNota").innerHTML = `No fim: <b>${brl(G.empF)}</b> emprestando × <b>${brl(G.cdiF)}</b> no CDI <span title="Usa as parcelas reais do contrato (pagas, em aberto e amortizações), reaplicadas no CDI conforme entram. Não considera inadimplência.">ⓘ</span>`;
     gCt.draw(G);
   }
 
