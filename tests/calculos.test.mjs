@@ -133,3 +133,28 @@ test("aporte médio: entrada − saída nos últimos 12 meses ÷ 12, com o extra
   const S2 = { serie: { "2026-12-03": [0, 0], "2027-12-10": [0, 5000], "2027-12-20": [0, 6000] } };
   assert.equal(FC.aporte12(S2, 1, "2027-12-20").total, 6000);
 });
+
+test("AlenPay conservador: sua parte = capital não recuperado − o que falta repor", () => {
+  const S = {
+    alenpay: {
+      repor: { orig: 50000, movs: [{ v: 2347.82 }, { v: 5000 }], fim: null },
+      contratos: [
+        {
+          num: "AP-1",
+          fluxo: "repor",
+          fin: 50000,
+          amort: [],
+          parcelas: [
+            { valor: 2347.82, pago: true, pgV: 2347.82 },
+            { valor: 2347.82, pago: false },
+          ],
+        },
+      ],
+    },
+  };
+  assert.equal(FC.alenpayMeu(S).v, 5000); // 50000 − 2347,82 recebidos − 42652,18 que faltam
+  S.alenpay.repor.fim = "2027-07-20"; // C+A quitado: tudo que falta recuperar é seu
+  assert.equal(FC.alenpayMeu(S).v, 47652.18);
+  S.alenpay.contratos[0].fluxo = "juros"; // outros modos não entram no Emprestado
+  assert.equal(FC.alenpayMeu(S).v, 0);
+});
