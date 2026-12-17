@@ -5,10 +5,7 @@ const C = "fpsa-" + (VERSAO.startsWith("__") ? "v23" : VERSAO);
 const ARQ = [
   "./",
   "index.html",
-  "css/app.css",
-  "css/moderno.css",
-  "css/premium.css",
-  "css/alenpay.css",
+  "css/estilos.css",
   "js/icones.js",
   "js/calculos.js",
   "js/app.js",
