@@ -33,10 +33,7 @@ O e-mail diário das 7h (Apps Script) avisa as parcelas AlenPay que vencem no di
 | Arquivo | Conteúdo |
 | --- | --- |
 | `index.html` | estrutura das telas |
-| `css/app.css` | estilos base e logo |
-| `css/moderno.css` | cor de destaque, ícones, menu ⋯, botão + |
-| `css/premium.css` | superfícies, tipografia, Configurações, indicadores |
-| `css/alenpay.css` | aba AlenPay |
+| `css/estilos.css` | todos os estilos num arquivo só, em seções na ordem: base e logo · cor de destaque, ícones, menu ⋯, botão + · superfícies, tipografia, Configurações, indicadores · aba AlenPay |
 | `js/icones.js` | ícones SVG |
 | `js/calculos.js` | **cálculos puros** (Disponível, patrimônio, juros, parcelas, atrasos, indicadores, CSV), sem tela e sem rede |
 | `js/app.js` | dados, telas, formulários, salvamento no Drive e PDFs |
@@ -66,4 +63,5 @@ node --test tests/tela.test.mjs
 
 ## Publicação
 Cada commit na `main` que mexe nesses arquivos roda os testes (cálculos e tela) e publica sozinho
-(workflow **Publicar do repositório**), carimbando a versão no `sw.js`. Se um teste falhar, nada vai para o ar.
+(workflow **Publicar do repositório**), carimbando a versão no `sw.js`. A cópia publicada tem o CSS e o JS
+minificados (esbuild) e passa de novo pelo teste de tela. Se um teste falhar, nada vai para o ar.

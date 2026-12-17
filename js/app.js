@@ -146,6 +146,14 @@
     calM = new Date().getMonth(),
     nF = "all",
     jmF = "pend";
+  // nome do mês aparece entre as setas já ao abrir, antes de os dados chegarem
+  {
+    const mesHoje = MES[calM] + " " + calY;
+    ["#cMes", "#ctMes"].forEach((q) => {
+      const el = $(q);
+      if (el && !el.textContent.trim()) el.textContent = mesHoje;
+    });
+  }
   const mDiff = FC.mDiff;
   const lancOcc = FC.lancOcc;
   let occCache = {},
@@ -334,13 +342,23 @@
         it
           .map(
             (x) =>
-              `<div class="lr"><span class="ic ${x.tipo}">${x.tipo === "d" ? "−" : x.tipo === "j" ? "%" : "+"}</span><span class="ds" data-a="edl" data-s="${x.src}" data-id="${esc(x.id)}" data-k="${x.key}"><b>${esc(x.desc)}</b><small>${esc(x.cat)}${x.tag ? " · " + esc(x.tag) : ""}${x.ovr ? " · valor deste mês" : ""}${x.src === "l" && x.l.inv ? " · ↔ investimento" : ""}${!x.pago && stOf(x) === "late" ? ' · <span class="negt">atrasado</span>' : ""}</small></span><b class="num ${x.tipo === "d" ? "negt" : "pos"}">${x.tipo === "d" ? "−" : "+"}${brl(x.valor)}</b>${payBtn(x)}</div>`,
+              `<div class="lr${x.pago || x.src === "s" ? "" : " pend" + (stOf(x) === "late" ? " atr" : x.date === t ? " hj" : "")}"><span class="ic ${x.tipo}">${x.tipo === "d" ? "−" : x.tipo === "j" ? "%" : "+"}</span><span class="ds" data-a="edl" data-s="${x.src}" data-id="${esc(x.id)}" data-k="${x.key}"><b>${esc(x.desc)}</b><small>${esc(x.cat)}${x.tag ? " · " + esc(x.tag) : ""}${x.ovr ? " · valor deste mês" : ""}${x.src === "l" && x.l.inv ? " · ↔ investimento" : ""}${!x.pago && stOf(x) === "late" ? ' · <span class="negt">atrasado</span>' : ""}</small></span><b class="num ${x.tipo === "d" ? "negt" : "pos"}">${x.tipo === "d" ? "−" : "+"}${brl(x.valor)}</b>${payBtn(x)}</div>`,
           )
           .join("");
     });
     $("#cList").innerHTML =
       L ||
       `<div class="empty">${vazio("Nenhum lançamento neste mês.", "#nRec", "+ Receita")}</div>`;
+    // lista rolável: ao trocar de mês, abre já no dia de hoje
+    {
+      const box = $("#cList"),
+        chave = calY + "-" + calM;
+      if (box.dataset.mes !== chave) {
+        box.dataset.mes = chave;
+        const h = box.querySelector(".dayh.hoje, .nowl");
+        box.scrollTop = h ? Math.max(0, h.offsetTop - box.offsetTop - 40) : 0;
+      }
+    }
     // alertas
     const hoje = occMonth(
         new Date().getFullYear(),
@@ -796,7 +814,15 @@
       ab = !pvAb.has(k);
     ab ? pvAb.add(k) : pvAb.delete(k);
     pvSalva();
-    card && card.classList.toggle("pvo", ab);
+    if (card) {
+      // gira o cartão: a previsão fica no verso
+      card.classList.remove("pvf");
+      void card.offsetWidth;
+      card.classList.add("pvf");
+      card.classList.toggle("pvo", ab);
+      clearTimeout(card._pvT);
+      card._pvT = setTimeout(() => card.classList.remove("pvf"), 550);
+    }
     b.setAttribute("aria-expanded", ab);
     b.title = (ab ? "Esconder" : "Ver") + " previsão de 12 meses";
   });
@@ -1262,6 +1288,16 @@
     const s = $("#st");
     s.className = "pill " + k;
     s.lastElementChild.textContent = t;
+    // desconectado: o selo vira um botão que abre o "Conectar"
+    if (k === "err") {
+      s.setAttribute("role", "button");
+      s.tabIndex = 0;
+      s.title = "Conectar o app à sua base";
+    } else {
+      s.removeAttribute("role");
+      s.removeAttribute("tabindex");
+      s.removeAttribute("title");
+    }
   }
   let tt;
   function toast(m, u) {
@@ -2406,6 +2442,16 @@
     temaBtn();
   };
   $("#bConn").onclick = () => conectar();
+  // selo de status: quando não está conectado, tocar nele abre o "Conectar"
+  $("#st").addEventListener("click", () => {
+    if ($("#st").classList.contains("err")) conectar();
+  });
+  $("#st").addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && $("#st").classList.contains("err")) {
+      e.preventDefault();
+      conectar();
+    }
+  });
   $("#bSync").onclick = async () => {
     if (!ONLINE) {
       conectar();
@@ -6214,6 +6260,13 @@
     status("err", "Não conectado");
     $("#hSub").textContent =
       "Toque em Conectar para ligar o app à sua base no Drive.";
-    setTimeout(conectar, 300);
+    // abre o "Conectar" sozinho só na primeira vez neste aparelho;
+    // depois fica só o selo "Não conectado" no topo (toque nele para conectar)
+    let viu = false;
+    try {
+      viu = localStorage.getItem("fpsa_conectar_visto") === "1";
+      localStorage.setItem("fpsa_conectar_visto", "1");
+    } catch {}
+    if (!viu) setTimeout(conectar, 300);
   }
 }

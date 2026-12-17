@@ -1,3 +1,6 @@
+/* AlenBank · estilos em um único arquivo (antes: app.css, moderno.css, premium.css, alenpay.css, nesta ordem) */
+
+/* ===================== app ===================== */
 /* Financeiro PSA · estilos base (v19), reunidos aqui dos blocos <style> que ficavam no index.html, na mesma ordem.
    Faixa do topo branca/preta, tinta #0a0a0a, cor de destaque e ajustes v20 em css/moderno.css.
    Títulos Outfit + números Inter (fontes guardadas em /fonts). */
@@ -635,6 +638,9 @@ html.locked body > *:not(.lock) {
 }
 .pill.busy i {
   background: #f2a600;
+}
+.pill.err {
+  cursor: pointer;
 }
 .pill.err i {
   background: #d02f2f;
@@ -3837,4 +3843,2453 @@ html.mx-unlock body > *:not(.lock):not(.mx-curtain):not(script):not(style) {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* ---------- Negócios: lançamentos compactos e roláveis ---------- */
+/* a lista rola dentro do quadro; o dia fica preso no topo */
+#cList {
+  max-height: min(64vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  position: relative;
+}
+#cList .dayh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 0 4px;
+  background: var(--card);
+}
+#cList .lr {
+  padding: 4px 6px;
+  margin: 1px 0;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+#cList .lr .ds {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cList .lr .ds small {
+  display: inline;
+  margin-left: 6px;
+}
+/* confirmado fica em branco (discreto); pendente fica destacado */
+#cList .lr:not(.pend) .ds b,
+#cList .lr:not(.pend) b.num {
+  color: var(--mute);
+  font-weight: 500;
+}
+#cList .lr.pend {
+  background: color-mix(in srgb, var(--acc) 8%, transparent);
+}
+#cList .lr.pend.hj {
+  background: color-mix(in srgb, #f5a524 14%, transparent);
+}
+#cList .lr.pend.atr {
+  background: color-mix(in srgb, var(--neg) 10%, transparent);
+}
+
+/* ===================== moderno ===================== */
+/* =====================================================================
+   v20 · camada "moderno"
+   Cor de destaque azul, ícones SVG, gráfico do saldo no topo,
+   cabeçalho enxuto no celular (menu ⋯), botão + flutuante,
+   sub-abas em chips e estados vazios.
+   ===================================================================== */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(../fonts/inter.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Outfit;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(../fonts/outfit.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --acc: light-dark(#2457e6, #3f6ff0);
+  --onacc: #fff;
+  --acc-soft: color-mix(in srgb, var(--acc) 12%, transparent);
+  --acc-ink: light-dark(#1d47c0, #8fb0ff);
+}
+
+/* ---------- ícones ---------- */
+.ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+button:has(> .ico),
+.btn:has(> .ico) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+button.sm .ico {
+  width: 16px;
+  height: 16px;
+}
+#bBusca,
+#bSync,
+#bTema,
+#bMais {
+  display: inline-grid;
+  place-items: center;
+}
+#bSync.spin {
+  animation: none;
+}
+#bSync.spin .ico {
+  animation: gira 0.8s linear infinite;
+}
+#bHelp .ico {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- cor de destaque ---------- */
+button.pri {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--onacc);
+}
+#tabs > .mx-ind {
+  background: var(--acc);
+}
+.tabs button.on {
+  background: var(--acc);
+  color: var(--onacc);
+}
+#tabs.mx-sl > button.on {
+  background: transparent;
+  color: var(--onacc);
+}
+nav.scroll.ptabs a.on {
+  color: var(--acc-ink);
+  border-bottom-color: var(--acc);
+}
+.per button.on {
+  color: var(--acc-ink);
+  background: var(--acc-soft);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline-color: var(--acc);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--acc);
+}
+
+/* ---------- topo: rótulo, variação e gráfico do saldo ---------- */
+.hero .hlbl {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mute);
+  letter-spacing: 0.01em;
+}
+.hdelta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: color-mix(in srgb, var(--mute) 12%, transparent);
+  color: var(--mute);
+}
+.hdelta:empty {
+  display: none;
+}
+.hdelta .ico {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+.hdelta span {
+  font-weight: 500;
+  opacity: 0.85;
+}
+.hdelta.up {
+  background: color-mix(in srgb, var(--pos) 13%, transparent);
+  color: var(--pos);
+}
+.hdelta.down {
+  background: color-mix(in srgb, var(--neg) 12%, transparent);
+  color: var(--neg);
+}
+.hero #hSub {
+  margin-top: 10px;
+}
+.hchart {
+  position: relative;
+  height: 96px;
+  margin-top: 14px;
+  color: var(--pos);
+}
+.hchart:empty {
+  display: none;
+}
+.hchart.down {
+  color: var(--neg);
+}
+.hchart.flat {
+  color: var(--mute);
+}
+.hchart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hchart .hdot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent);
+}
+html.mx-boot .hchart .ln {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hDraw 1.1s var(--e-out, ease-out) 0.25s forwards;
+}
+@keyframes hDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+html.mx-loading .hchart {
+  display: block;
+  border-radius: 12px;
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--bfg) 6%, transparent) 0 40%,
+      color-mix(in srgb, var(--bfg) 13%, transparent) 50%,
+      color-mix(in srgb, var(--bfg) 6%, transparent) 60% 100%
+    )
+    0 0/250% 100%;
+  animation: mxShim 1.3s linear infinite;
+}
+
+/* ---------- estado "não conectado" ---------- */
+.vazio {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  max-width: 520px;
+}
+.vazio .ico {
+  width: 28px;
+  height: 28px;
+  color: var(--acc);
+  margin-top: 2px;
+}
+.vazio b {
+  display: block;
+  font:
+    600 16px Outfit,
+    Inter,
+    sans-serif;
+}
+.vazio p {
+  margin: 4px 0 10px !important;
+  font-size: 14px !important;
+  color: var(--mute) !important;
+}
+html.nao-conectado #hAport,
+html.nao-conectado #hSub,
+html.nao-conectado .hero .hlbl {
+  display: none;
+}
+
+/* ---------- listas e tabelas vazias ---------- */
+td.empty,
+p.empty {
+  text-align: center;
+  color: var(--mute);
+  padding: 26px 10px !important;
+}
+td.empty::before,
+p.empty::before {
+  content: "";
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 8px;
+  background: currentColor;
+  opacity: 0.45;
+  -webkit-mask: var(--ic-inbox) center/contain no-repeat;
+  mask: var(--ic-inbox) center/contain no-repeat;
+}
+:root {
+  --ic-inbox: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-6l-2 3h-4l-2-3H2'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E");
+}
+
+/* ---------- menu ⋯ (celular) ---------- */
+#bMais {
+  display: none;
+}
+.menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 230px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.28);
+  transform-origin: top right;
+  animation: menuIn 0.16s ease-out;
+}
+.menu[hidden] {
+  display: none;
+}
+.menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 500;
+  text-align: left;
+}
+.menu button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 6px;
+}
+.menu .st-l {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.menu .st-l i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #999;
+  flex: none;
+}
+.menu .st-l.ok i {
+  background: #0a9a4b;
+}
+.menu .st-l.busy i {
+  background: #f2a600;
+}
+.menu .st-l.err i {
+  background: #d02f2f;
+}
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- botão + flutuante (celular) ---------- */
+button.fab {
+  display: none;
+}
+.acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.acts button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 84px;
+  padding: 12px;
+  border-radius: 14px;
+  text-align: left;
+  font-weight: 600;
+}
+.acts button .ico {
+  width: 22px;
+  height: 22px;
+  padding: 7px;
+  box-sizing: content-box;
+  border-radius: 10px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.acts button.r .ico {
+  background: color-mix(in srgb, var(--s1) 14%, transparent);
+  color: var(--s1);
+}
+.acts button.d .ico {
+  background: color-mix(in srgb, var(--neg) 12%, transparent);
+  color: var(--neg);
+}
+.acts button.e .ico {
+  background: color-mix(in srgb, var(--s4) 14%, transparent);
+  color: var(--s4);
+}
+.acts button:has(> .ico) {
+  justify-content: flex-start;
+}
+.acts span {
+  line-height: 1.25;
+}
+.acts small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--mute);
+  margin-top: 3px;
+}
+
+@media (max-width: 700px) {
+  /* cabeçalho numa linha só: logo · buscar · atualizar · ⋯ */
+  #bUndo,
+  #bHelp,
+  #bTema {
+    display: none !important;
+  }
+  #bMais {
+    display: inline-grid;
+    width: 34px;
+    min-height: 32px;
+    padding: 0;
+    background: transparent;
+    color: var(--bfg);
+    border-color: color-mix(in srgb, var(--bfg) 30%, transparent);
+  }
+  .top {
+    flex-wrap: nowrap !important;
+  }
+  .top > span:last-child {
+    flex: none;
+  }
+  #st {
+    padding: 0;
+    width: 10px;
+    height: 10px;
+    background: none;
+  }
+  #st i {
+    width: 10px;
+    height: 10px;
+  }
+
+  .tabs button.on {
+    background: var(--acc) !important;
+    color: var(--onacc) !important;
+  }
+  .tabs > .mx-ind {
+    background: var(--acc) !important;
+  }
+
+  .hchart {
+    height: 72px;
+    margin-top: 12px;
+  }
+
+  /* sub-abas do Painel: chips que quebram linha (nada fica escondido) */
+  nav.scroll.ptabs {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
+    padding: 12px 12px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  nav.scroll.ptabs a,
+  nav.scroll.ptabs a:hover {
+    flex: none;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    font-size: 13px;
+    line-height: 1.2;
+    background: var(--card);
+  }
+  nav.scroll.ptabs a.on {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--onacc);
+  }
+
+  button.fab {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    right: 16px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    z-index: 9;
+    width: 56px;
+    height: 56px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 18px;
+    border: 0;
+    background: var(--acc);
+    color: var(--onacc);
+    box-shadow:
+      0 10px 24px -8px color-mix(in srgb, var(--acc) 70%, transparent),
+      0 2px 6px rgba(0, 0, 0, 0.15);
+  }
+  .fab .ico {
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.4;
+  }
+  html.locked .fab,
+  body:has(.ov.on) button.fab {
+    display: none;
+  }
+  .toast {
+    right: 84px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+}
+@media (max-width: 700px) {
+  nav.scroll.ptabs a[href="#nuvem"]:not(.on) {
+    display: none;
+  }
+}
+html.nao-conectado .comp,
+html.nao-conectado .per {
+  display: none;
+}
+
+/* ---------- recibos de aluguel (aba Negócios) ---------- */
+.al-info {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 60%, var(--card));
+}
+.al-q {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.al-q .av {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.al-q b {
+  display: block;
+  font:
+    600 17px Outfit,
+    Inter,
+    sans-serif;
+}
+.al-q small {
+  display: block;
+  color: var(--mute);
+  font-size: 13px;
+}
+.al-kv {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.al-kv div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.al-kv dt {
+  font-size: 12px;
+  color: var(--mute);
+}
+.al-kv dd {
+  margin: 2px 0 0;
+  font:
+    600 17px Outfit,
+    Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.al-pr {
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--mute) 18%, transparent);
+  overflow: hidden;
+}
+.al-pr i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acc);
+}
+.al-h {
+  border-top: 1px solid var(--line);
+}
+.al-r {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.al-n {
+  font:
+    600 13px Inter,
+    sans-serif;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+  font-variant-numeric: tabular-nums;
+}
+.al-r small {
+  display: block;
+  font-size: 12px;
+  color: var(--mute);
+}
+.al-r .act {
+  display: flex;
+  gap: 6px;
+}
+@media (max-width: 700px) {
+  .al-kv {
+    grid-template-columns: 1fr 1fr;
+  }
+  .al-kv div:last-child {
+    grid-column: 1/-1;
+  }
+  .al-r {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .al-r .act {
+    grid-column: 1/-1;
+    justify-content: flex-end;
+  }
+}
+.al-obs {
+  font-style: normal;
+  color: var(--neg);
+  font-weight: 600;
+}
+
+/* ===================== premium ===================== */
+/* =====================================================================
+   Financeiro PSA · camada premium (v23)
+   Carregada por último. Mesma paleta, acabamento mais calmo:
+   superfícies com sombra suave em vez de borda dura, números tabulares,
+   materiais translúcidos na barra inferior, e movimento só onde ajuda
+   (regras das skills de Emil Kowalski: ease-out forte, < 300 ms na UI,
+   nada de animação em ação repetida, hover só com mouse).
+   ===================================================================== */
+
+:root {
+  /* curvas e tempos */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --e-out: var(--ease-out);
+  --t-press: 160ms;
+  --t-ui: 200ms;
+
+  /* superfícies */
+  --hair: color-mix(in srgb, var(--ink) 9%, transparent);
+  --hair-2: color-mix(in srgb, var(--ink) 14%, transparent);
+  --sh-1:
+    0 1px 2px light-dark(rgba(16, 24, 40, 0.04), rgba(0, 0, 0, 0.4)),
+    0 1px 3px light-dark(rgba(16, 24, 40, 0.05), rgba(0, 0, 0, 0.3));
+  --sh-2:
+    0 1px 2px light-dark(rgba(16, 24, 40, 0.05), rgba(0, 0, 0, 0.45)),
+    0 12px 32px -16px light-dark(rgba(16, 24, 40, 0.18), rgba(0, 0, 0, 0.7));
+  --warn: light-dark(#b45309, #f0a33a);
+  --r-card: 18px;
+  --r-tile: 14px;
+}
+
+/* ---------- tipografia ---------- */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+.num,
+td.n,
+#hAport,
+.kc > b,
+.st5 b,
+.ind b,
+.hpat b,
+.mr b.v,
+.mr input.v {
+  font-variant-numeric: tabular-nums;
+}
+.hero h1 {
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.kc > b,
+.st5 b,
+.ind b {
+  letter-spacing: -0.015em;
+}
+.sh h2 {
+  letter-spacing: -0.02em;
+}
+.sh p,
+.note {
+  text-wrap: pretty;
+}
+
+/* ---------- botões: resposta no toque, hover só com mouse ---------- */
+button,
+.btn {
+  transition:
+    transform var(--t-press) var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+  border-color: var(--hair-2);
+}
+button:active:not(:disabled),
+.btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  button:not(.pri):not(:disabled):hover,
+  .btn:hover {
+    background-color: color-mix(in srgb, var(--ink) 4%, var(--card));
+  }
+  button.pri:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--acc) 88%, #000);
+  }
+}
+button.pri {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 2px rgba(16, 24, 40, 0.12);
+}
+.btn-rec,
+.btn-desp,
+.btn-emp {
+  color: #fff;
+}
+.btn-rec {
+  background: var(--s1) !important;
+  border-color: var(--s1) !important;
+}
+.btn-desp {
+  background: var(--neg) !important;
+  border-color: var(--neg) !important;
+}
+.btn-emp {
+  background: var(--s4) !important;
+  border-color: var(--s4) !important;
+}
+label.btn {
+  display: inline-flex;
+  align-items: center;
+}
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* ---------- superfícies ---------- */
+section.card {
+  border-color: var(--hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-1);
+  transition: none;
+}
+section.card:hover {
+  box-shadow: var(--sh-1);
+}
+.kp .kc,
+.st5 > div,
+.ind > div {
+  background: var(--card) !important;
+  border: 1px solid var(--hair) !important;
+  border-radius: var(--r-tile);
+  box-shadow: var(--sh-1);
+}
+/* a tendência fica no texto e no minigráfico, não no fundo do cartão */
+.kc.up,
+.kc.down {
+  background: var(--card) !important;
+  border-color: var(--hair) !important;
+}
+.kc .dl {
+  font-weight: 500;
+}
+
+/* ---------- cabeçalho: menos botões à vista ---------- */
+.top-l {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.top-r {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+/* Desfazer, Como funciona e Tema ficam no menu ⋯ (Ctrl+Z continua valendo) */
+.no-menu {
+  display: none !important;
+}
+#bMais {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+}
+.top-r > button {
+  width: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+#st {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px 4px 8px;
+  background: color-mix(in srgb, var(--bfg) 6%, transparent);
+}
+.band {
+  border-bottom-color: var(--hair);
+}
+
+/* ---------- herói: Disponível + Patrimônio ---------- */
+.hero .hlbl {
+  letter-spacing: 0.01em;
+}
+.hpat {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 14px 0 0 !important;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  width: fit-content;
+  max-width: 100%;
+}
+.hpat:empty {
+  display: none !important;
+}
+.hpat span {
+  font-size: 13px;
+  color: var(--mute);
+}
+.hpat b {
+  font:
+    600 18px Outfit,
+    Inter,
+    sans-serif;
+  color: var(--ink);
+}
+.hpat em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hpat em.up {
+  color: var(--pos);
+}
+.hpat em.down {
+  color: var(--neg);
+}
+.hchart-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+}
+.hchart-h > span {
+  font-size: 12px;
+  color: var(--mute);
+}
+.hchart-h .per {
+  margin: 0;
+}
+.hchart {
+  margin-top: 6px;
+}
+.hact {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+html.nao-conectado .hchart-h,
+html.nao-conectado .indw,
+html.nao-conectado .hpat {
+  display: none !important;
+}
+
+/* ---------- indicadores de resultado ---------- */
+.indw {
+  margin-top: 22px;
+}
+.indw h2 {
+  font:
+    600 13px Inter,
+    sans-serif;
+  color: var(--mute);
+  letter-spacing: 0.01em;
+  margin: 0 0 8px;
+}
+.ind {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.ind > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.ind > div > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ind b {
+  font:
+    600 20px Outfit,
+    Inter,
+    sans-serif;
+  color: var(--ink);
+  margin-top: 2px;
+}
+.ind small {
+  font-size: 12px;
+  color: var(--mute);
+  line-height: 1.35;
+}
+.ind .late b {
+  color: var(--neg);
+}
+.ind .warn b {
+  color: var(--warn);
+}
+.ind .ok small {
+  color: var(--pos);
+}
+.ind .meter {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  overflow: hidden;
+}
+.ind .meter > div {
+  height: 100%;
+  background: var(--pos);
+  transform-origin: left center;
+  transition: transform 250ms var(--ease-out);
+}
+body[data-v="n"] .indw,
+body[data-v="c"] .indw {
+  display: none;
+}
+html.mx-loading .ind:empty {
+  height: 92px;
+  border-radius: var(--r-tile);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+/* ---------- estados vazios com ação ---------- */
+.vz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 8px;
+  text-align: center;
+}
+.vz p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+}
+td.empty .vz,
+.empty .vz {
+  font-style: normal;
+}
+
+/* ---------- cartão: indicadores no topo e quadros mais leves ---------- */
+.ctk {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0 0;
+}
+.ctk:empty {
+  display: none;
+}
+.ctk .warn b {
+  color: var(--warn);
+}
+.cgrid .mb {
+  border-color: var(--hair);
+  border-radius: var(--r-tile);
+  box-shadow: var(--sh-1);
+}
+.cgrid .mb h4 {
+  background: color-mix(in srgb, var(--ink) 5%, var(--card));
+  color: var(--ink);
+  border-bottom: 1px solid var(--hair);
+}
+.cgrid .mb.cur h4 {
+  background: var(--ink);
+  color: var(--card);
+}
+.mr {
+  border-bottom-color: var(--hair);
+}
+.mr.pat {
+  background: color-mix(in srgb, var(--s2) 9%, var(--card));
+}
+.mr.max {
+  background: color-mix(in srgb, var(--neg) 7%, var(--card));
+}
+.mr.cta {
+  background: color-mix(in srgb, #f2a600 9%, var(--card));
+}
+.mr.rest {
+  background: color-mix(in srgb, var(--pos) 9%, var(--card));
+}
+.mr.rest.neg {
+  background: color-mix(in srgb, var(--neg) 9%, var(--card));
+}
+
+/* ---------- menu ⋯ (agora também no computador) ---------- */
+.menu {
+  border-color: var(--hair);
+  box-shadow: var(--sh-2);
+  border-radius: 14px;
+  min-width: 260px;
+  animation: menuIn 150ms var(--ease-out);
+}
+.menu button span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  text-align: left;
+}
+.menu button small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.menu kbd {
+  font:
+    500 11px Inter,
+    sans-serif;
+  color: var(--mute);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--hair-2);
+}
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--hair);
+  margin: 4px 2px;
+}
+.acts-t {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+.acts-2 {
+  margin-top: 6px !important;
+}
+.acts-2 button {
+  min-height: 64px !important;
+}
+
+/* ---------- Configurações: gaveta lateral (computador) / folha (celular) ---------- */
+.sheet-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.32);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.sheet-ov.on {
+  opacity: 1;
+}
+.sheet {
+  position: fixed;
+  z-index: 41;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(480px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--hair);
+  box-shadow: var(--sh-2);
+  transform: translateX(100%);
+  transition: transform 220ms var(--ease-out);
+}
+.sheet.on {
+  transform: none;
+  transition: transform 320ms var(--ease-drawer);
+}
+.sheet[hidden],
+.sheet-ov[hidden] {
+  display: none;
+}
+.sheet-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(18px + env(safe-area-inset-top)) 20px 12px;
+}
+.sheet-h h2 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.sheet-h button {
+  width: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+.sheet-b {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+}
+.sheet-b section.card {
+  margin: 0 0 12px;
+}
+.sheet-b .tools {
+  flex-wrap: wrap;
+}
+.kvs {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  font-size: 14px;
+}
+.kv span {
+  color: var(--mute);
+}
+@media (max-width: 700px) {
+  .sheet {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 90vh;
+    border-left: 0;
+    border-radius: 22px 22px 0 0;
+    transform: translateY(100%);
+  }
+  .sheet-h {
+    padding-top: 18px;
+  }
+  .sheet-h::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 99px;
+    background: var(--hair-2);
+  }
+}
+
+/* ---------- formulários ---------- */
+.fl.chk {
+  flex-direction: row;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ink);
+}
+.fl.chk input {
+  width: auto;
+}
+.dlg {
+  border: 1px solid var(--hair);
+  box-shadow: var(--sh-2);
+}
+.st5 .pct {
+  display: inline;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* ---------- utilitários (substituem estilos que estavam no HTML) ---------- */
+.u-w220 { width: 220px; }
+.u-w200 { width: 200px; }
+.u-w190 { width: 190px; }
+.u-wa { width: auto; }
+.u-mt8 { margin-top: 8px; }
+.u-mt10 { margin-top: 10px; }
+.u-mt14 { margin-top: 14px; }
+.u-mt18 { margin-top: 18px; }
+.u-mb12 { margin-bottom: 12px; }
+.u-m0 { margin: 0; }
+.u-tb { margin: 6px 0 10px; }
+.u-sub { margin: -4px 0 10px; }
+.u-ptr { cursor: pointer; }
+.u-ink { color: var(--ink); }
+.u-h3top { margin: 22px 0 4px; }
+.note-w { max-width: none; }
+.h3s { font-size: 17px; margin-bottom: 10px; }
+.h3s0 { font-size: 17px; }
+.mes-t { min-width: 8.5em; text-align: center; font-size: 22px; }
+.mes-s { min-width: 6.5em; text-align: center; }
+.mes-r { min-width: 9em; text-align: center; font-weight: 600; }
+.d-rec { background: var(--s1); }
+.d-desp { background: var(--neg); margin-left: 10px; }
+.d-jur { background: var(--s4); margin-left: 10px; }
+.fim { height: 28px; }
+#vNeg > section.card:first-child,
+#vCart > section.card:first-of-type {
+  margin-top: 16px;
+}
+
+/* ---------- movimento (v23): o que entrou de novo ---------- */
+/* indicadores e patrimônio entram junto com o resto do topo ao abrir */
+html.mx-boot .hpat,
+html.mx-boot .hchart-h,
+html.mx-boot .ind > div {
+  animation: mxRise 0.7s var(--e-out) both;
+}
+html.mx-boot .hpat { animation-delay: 0.16s; }
+html.mx-boot .hchart-h { animation-delay: 0.22s; }
+html.mx-boot .ind > div:nth-child(1) { animation-delay: 0.3s; }
+html.mx-boot .ind > div:nth-child(2) { animation-delay: 0.36s; }
+html.mx-boot .ind > div:nth-child(3) { animation-delay: 0.42s; }
+html.mx-boot .ind > div:nth-child(4) { animation-delay: 0.48s; }
+/* barra de "juros do mês" enche da esquerda para a direita */
+.mx-grow .ind .meter > div,
+html.mx-boot .ind .meter > div {
+  animation: pMeter 1s var(--e-out) 0.35s both;
+}
+@keyframes pMeter {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* gaveta de Configurações: cartões sobem em sequência */
+.sheet-b.mx-stag > *:nth-child(2) { animation-delay: 0.06s; }
+.sheet-b.mx-stag > *:nth-child(3) { animation-delay: 0.12s; }
+/* ponto do status pulsa quando salva no Drive */
+#st.mx-salvo i {
+  animation: pSalvo 0.9s var(--e-out);
+}
+@keyframes pSalvo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+/* indicadores também inclinam em 3D com o mouse, como os cartões do topo */
+@media (hover: hover) and (pointer: fine) {
+  .ind > div {
+    transition: transform 0.35s var(--e-out);
+  }
+}
+
+/* ---------- celular ---------- */
+@media (max-width: 700px) {
+  /* barra de abas: material translúcido, o conteúdo passa por baixo */
+  .tabs {
+    background: color-mix(in srgb, var(--card) 84%, transparent) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid var(--hair) !important;
+    box-shadow: none !important;
+  }
+  .top-r > button {
+    width: 34px;
+    min-height: 32px;
+  }
+  #st {
+    padding: 0;
+    background: none;
+  }
+  #st > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .hchart-h > span {
+    display: none;
+  }
+  .hchart-h {
+    justify-content: flex-start;
+  }
+  .ind,
+  .ctk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ind b {
+    font-size: 17px;
+  }
+  .hpat {
+    width: 100%;
+  }
+  button.fab {
+    transition: transform var(--t-press) var(--ease-out);
+  }
+  /* listas no celular: sem rolagem dentro da rolagem (nada fica escondido) */
+  .rola {
+    max-height: none;
+    overflow: visible;
+  }
+  .kc .dl {
+    white-space: nowrap;
+  }
+  .kc .spk {
+    width: 46px;
+  }
+  .fim {
+    height: 96px;
+  }
+}
+@media (max-width: 1000px) and (min-width: 701px) {
+  .ind {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- acessibilidade ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet.on {
+    transition: none;
+  }
+  html.mx-boot .hpat,
+  html.mx-boot .hchart-h,
+  html.mx-boot .ind > div,
+  .ind .meter > div {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabs {
+    background: var(--card) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --hair: color-mix(in srgb, var(--ink) 30%, transparent);
+    --hair-2: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+}
+/* contraste do texto secundário no tema escuro (#9c9c9c → #a8a8a8) */
+:root[data-theme="dark"] {
+  --mute: #a8a8a8;
+}
+
+/* formulários abertos de dentro de Configurações ficam por cima da gaveta */
+.ov {
+  z-index: 50 !important;
+}
+.toast {
+  z-index: 55 !important;
+}
+.lock {
+  z-index: 60;
+}
+.kv b {
+  white-space: nowrap;
+}
+.sheet-b .sh h2 {
+  font-size: 18px;
+}
+.pad button.t {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* ---------- previsão de 12 meses dentro dos cartões ---------- */
+.kp .kc .pv,
+.kp .kc .pv * {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  transform: none;
+  white-space: normal;
+}
+.kp .kc .pv {
+  margin-top: 8px;
+  padding: 9px 10px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--s1, #5b7bd5) 6%, var(--card));
+  border: 1px dashed color-mix(in srgb, var(--s1, #5b7bd5) 28%, var(--hair, var(--line)));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--ink);
+}
+.kp .kc .pv .pv-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.kp .kc .pv .pv-l {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px/1.2 Inter, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.kp .kc .pv .pv-l .inf {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.kp .kc .pv .pv-h {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.kp .kc .pv .pv-t {
+  text-decoration: none;
+  font: 600 10.5px/1 Inter, sans-serif;
+  padding: 3px 6px;
+  flex: none;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--s1, #5b7bd5) 80%, var(--ink));
+  background: color-mix(in srgb, var(--s1, #5b7bd5) 14%, transparent);
+}
+.kp .kc .pv .pv-v {
+  display: block;
+  font: 600 clamp(15px, 1.6vw, 18px) / 1.2 Outfit, sans-serif;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.kp .kc .pv .pv-s {
+  font: 500 11.5px/1.35 Inter, sans-serif;
+  color: var(--mute);
+}
+.kp .kc .pv .pv-s strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.kp .kc .pv em {
+  font-style: normal;
+  font-weight: 600;
+}
+.kp .kc .pv em.up {
+  color: var(--pos);
+}
+.kp .kc .pv em.down {
+  color: var(--neg);
+}
+.kp .kc .pv .pv-n {
+  text-decoration: none;
+  cursor: help;
+  margin-left: 2px;
+  color: var(--mute);
+}
+.kp .kc .pv .pv-a {
+  margin-top: 3px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  padding-top: 5px;
+}
+.kp .kc .pv .pv-a summary {
+  cursor: pointer;
+  font: 600 11px/1.3 Inter, sans-serif;
+  color: color-mix(in srgb, var(--s1, #5b7bd5) 85%, var(--ink));
+  list-style: none;
+}
+.kp .kc .pv .pv-a summary::-webkit-details-marker {
+  display: none;
+}
+.kp .kc .pv .pv-a summary::before {
+  content: "▸ ";
+}
+.kp .kc .pv .pv-a[open] summary::before {
+  content: "▾ ";
+}
+.kp .kc .pv .pv-a ol {
+  list-style: none;
+  margin-top: 5px;
+  display: grid;
+  gap: 3px;
+}
+.kp .kc .pv .pv-a li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: baseline;
+  font: 500 11.5px/1.3 Inter, sans-serif;
+}
+.kp .kc .pv .pv-a li abbr {
+  text-decoration: none;
+  color: var(--mute);
+}
+.kp .kc .pv .pv-a li strong {
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+}
+.kp .kc .pv .pv-a li em {
+  grid-column: 2;
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--pos);
+}
+
+/* previsão recolhível: fechada por padrão, abre pela bolinha 🔮 */
+.kp .kc .pv {
+  display: none;
+}
+.kp .kc.pvo .pv {
+  display: flex;
+  animation: pvIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes pvIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.kp .kc .pvb {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 1px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  transition:
+    opacity 0.2s,
+    filter 0.2s,
+    background-color 0.2s,
+    transform 0.2s;
+}
+.kp .kc .pvb:hover,
+.kp .kc .pvb:focus-visible {
+  opacity: 1;
+  filter: none;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.kp .kc .pvb:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  outline-offset: 1px;
+}
+.kp .kc.pvo .pvb {
+  opacity: 1;
+  filter: none;
+  background: color-mix(in srgb, var(--s1, #5b7bd5) 14%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kp .kc.pvo .pv {
+    animation: none;
+  }
+}
+
+/* ---------- previsão no verso: a bolinha 🔮 gira o cartão ---------- */
+/* o verso (.pv) cobre o cartão inteiro; o giro é uma animação de meia volta */
+.kp .kc.kpv {
+  position: relative;
+}
+.kp .kc.kpv.pvo .pv {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: inherit;
+  border-style: solid;
+  background: color-mix(in srgb, var(--s1, #5b7bd5) 7%, var(--card));
+  overflow-y: auto;
+  scrollbar-width: none;
+  animation: none;
+}
+.kp .kc.kpv.pvo .pv::-webkit-scrollbar {
+  display: none;
+}
+/* no verso a bolinha continua visível por cima, para virar de volta */
+.kp .kc.kpv.pvo .kh .pvb {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+}
+.kp .kc.kpv.pvo .pv .pv-h {
+  padding-right: 26px;
+}
+.kp .kc.kpv.pvf {
+  animation: pvGiro 0.5s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.kp .kc.kpv.pvf.pvo .pv,
+.kp .kc.kpv.pvf:not(.pvo) > :not(.pv) {
+  animation: pvMeio 0.5s step-end;
+}
+@keyframes pvGiro {
+  0% {
+    transform: perspective(800px) rotateY(0deg);
+  }
+  50% {
+    transform: perspective(800px) rotateY(90deg);
+  }
+  100% {
+    transform: perspective(800px) rotateY(0deg);
+  }
+}
+/* a face nova só aparece depois da metade do giro */
+@keyframes pvMeio {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kp .kc.kpv.pvf,
+  .kp .kc.kpv.pvf.pvo .pv,
+  .kp .kc.kpv.pvf:not(.pvo) > :not(.pv) {
+    animation: none;
+  }
+}
+/* verso compacto: cabe no tamanho do cartão; "Progressão por ano" rola */
+.kp .kc.kpv.pvo .pv {
+  padding: 8px 10px;
+  gap: 1px;
+}
+.kp .kc.kpv.pvo .pv .pv-h {
+  flex-wrap: nowrap;
+}
+.kp .kc.kpv.pvo .pv .pv-v {
+  font-size: 17px;
+}
+.kp .kc.kpv.pvo .pv .pv-s {
+  font-size: 11px;
+  line-height: 1.3;
+}
+.kp .kc.kpv.pvo .pv .pv-l {
+  flex: none;
+}
+/* no verso, a bolinha fica no canto de baixo (o topo tem o rótulo e o % CDI) */
+.kp .kc.kpv.pvo .kh .pvb {
+  top: auto;
+  bottom: 8px;
+  right: 8px;
+}
+.kp .kc.kpv.pvo .pv .pv-h {
+  padding-right: 0;
+}
+
+/* ===================== alenpay ===================== */
+/* AlenBank · aba AlenPay (simulador, clientes, contratos e pagamentos).
+   Usa as mesmas variáveis e componentes do app (card, seg, st5, acc). */
+body[data-v="a"] .hero,
+body[data-v="a"] .comp,
+body[data-v="a"] .indw {
+  display: none;
+}
+body[data-v="a"] .band {
+  padding-bottom: 16px;
+}
+#vAP [hidden] {
+  display: none !important;
+}
+/* 4 abas na barra de baixo do celular */
+@media (max-width: 700px) {
+  .tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    padding-inline: 6px !important;
+  }
+  .tabs button {
+    padding: 0 4px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+  }
+  .ap-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ap-kpi > div.ap-hi {
+    grid-column: 1 / -1;
+  }
+}
+
+/* KPIs do topo: quanto o banco ganha */
+.ap-kpi {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.ap-kpi > div {
+  background: var(--card);
+}
+.ap-kpi > div.ap-hi {
+  background: var(--acc) !important;
+  border-color: var(--acc) !important;
+  color: var(--onacc, #fff);
+}
+.ap-kpi > div.ap-hi span,
+.ap-kpi > div.ap-hi small,
+.ap-kpi > div.ap-hi b {
+  color: inherit;
+}
+.ap-kpi > div.ap-hi span,
+.ap-kpi > div.ap-hi small {
+  color: color-mix(in srgb, currentColor 78%, transparent);
+}
+.ap-kpi b {
+  font-size: 22px;
+}
+
+/* simulador */
+.ap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .ap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ap-f,
+.ap-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 12px;
+}
+.ap-full {
+  grid-column: 1 / -1;
+}
+.ap-f .fl {
+  margin-bottom: 12px;
+}
+.ap-f .seg {
+  display: flex;
+  margin-top: 2px;
+}
+.ap-f .seg button {
+  flex: 1;
+}
+.ap-f .chk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+.ap-f .chk input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ap-gd {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+  margin-bottom: 12px;
+}
+.ap-gd > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ap-gd > summary small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.ap-gd[open] > summary {
+  margin-bottom: 4px;
+}
+.ap-gd .chk {
+  margin-bottom: 12px;
+}
+.ap-leg {
+  margin-bottom: 10px;
+}
+/* contratos: filtros continuam no título, a seta fica por último */
+#apCtrC.acc .sh > .tools > button[aria-expanded] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 99px;
+  padding: 0 12px 0 14px;
+}
+#apCtrC.acc .sh > .tools > button[aria-expanded]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#apCtrC.acc .sh > .tools > button[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.ap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 12px;
+}
+.ap-chips button {
+  min-height: 32px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 99px;
+  padding: 0 11px;
+}
+.ap-chips button.on {
+  background: var(--acc-soft);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+}
+
+/* parcelas no cartão: 12 opções */
+.ap-nx {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.ap-nx button {
+  display: grid;
+  text-align: left;
+  gap: 1px;
+  padding: 8px 10px;
+  min-height: 62px;
+  font-weight: 500;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+}
+.ap-nx button b {
+  font: 600 16px Outfit, Inter, sans-serif;
+}
+.ap-nx button small {
+  font-size: 11.5px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.ap-nx button.on {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+.ap-nx button.on b {
+  color: var(--acc-ink);
+}
+.ap-tab {
+  margin: 0 0 12px;
+}
+.ap-tab summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ap-tab summary small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.ap-tx {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.ap-tx label {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ap-tx input {
+  padding: 7px 9px;
+  font-size: 15px;
+}
+
+/* resultado */
+.ap-res {
+  position: sticky;
+  top: 86px;
+  background: var(--acc);
+  color: var(--onacc, #fff);
+  border-radius: 16px;
+  padding: 22px;
+}
+.ap-res .l {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.ap-res .big {
+  font: 600 clamp(34px, 5vw, 46px) / 1.05 Outfit, Inter, sans-serif;
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ap-res .kp2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.ap-res .kp2 b {
+  display: block;
+  font: 600 18px Outfit, Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ap-res .kp2 span {
+  font-size: 12.5px;
+  opacity: 0.82;
+}
+.ap-res .eco {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #fff 16%, transparent);
+  font-size: 14px;
+}
+@media (max-width: 860px) {
+  .ap-res {
+    position: static;
+  }
+}
+
+/* amortizações */
+.ap-amz {
+  margin: 4px 0 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.ap-amz-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ap-amz-h .h3s {
+  margin: 0;
+}
+.ap-ex {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.2fr) 40px;
+  gap: 8px;
+  align-items: end;
+  margin-top: 10px;
+}
+.ap-ex .fl {
+  margin: 0;
+}
+.ap-ex button {
+  min-height: 44px;
+  padding: 0;
+}
+.ap-act {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.ap-act .note {
+  margin: 0;
+  flex: 1;
+  min-width: 220px;
+}
+.ap-act .pri {
+  min-height: 46px;
+  padding: 0 20px;
+}
+
+/* gráfico empréstimo × CDI */
+.ap-leg {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--mute);
+}
+.ap-leg i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.ap-graf {
+  position: relative;
+}
+.ap-graf svg {
+  display: block;
+  width: 100%;
+  height: 280px;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.ap-graf .gx {
+  stroke: var(--line);
+}
+.ap-graf text {
+  font: 11.5px Inter, sans-serif;
+  fill: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.ap-graf .l-emp {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  fill: none;
+}
+.ap-graf .a-emp {
+  fill: var(--acc);
+  opacity: 0.1;
+}
+.ap-graf .l-cdi {
+  stroke: var(--s2);
+  stroke-width: 2.5;
+  fill: none;
+  stroke-dasharray: 5 4;
+}
+.ap-graf .cur {
+  visibility: hidden;
+}
+.ap-graf .cur.on {
+  visibility: visible;
+  stroke: var(--mute);
+  stroke-dasharray: 2 3;
+}
+.ap-tip {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ap-tip b {
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* tabelas */
+.ap-t {
+  font-variant-numeric: tabular-nums;
+}
+.ap-t td,
+.ap-t th {
+  white-space: nowrap;
+}
+.ap-t td.n,
+.ap-t th.n {
+  text-align: right;
+}
+.ap-t tr.x td {
+  background: var(--acc-soft);
+}
+.ap-t tr.pg td {
+  color: var(--mute);
+}
+.ap-t tr.atr td:first-child {
+  box-shadow: inset 3px 0 0 var(--neg);
+}
+
+/* clientes */
+.ap-cl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.ap-cl button.c {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px 12px;
+  text-align: left;
+  padding: 12px;
+  min-height: 0;
+  font-weight: 400;
+  border-radius: 12px;
+}
+.ap-cl .av {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 600 15px Outfit, sans-serif;
+}
+.ap-cl .c b {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-cl .c small {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+
+/* contratos */
+.ap-ct {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.ap-ct > summary {
+  list-style: none;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 14px 16px;
+}
+.ap-ct > summary::-webkit-details-marker {
+  display: none;
+}
+.ap-ct > summary:hover {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.ap-ct .t1 b {
+  display: block;
+  font: 600 16px Outfit, Inter, sans-serif;
+}
+.ap-ct .t1 small,
+.ap-ct .v small {
+  display: block;
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.ap-ct .v b {
+  font-variant-numeric: tabular-nums;
+}
+.ap-ct .pr {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  overflow: hidden;
+}
+.ap-ct .pr i {
+  display: block;
+  height: 100%;
+  background: var(--pos);
+  border-radius: 3px;
+  transition: width 0.5s var(--e-out, ease);
+}
+.ap-ct .bd {
+  padding: 0 16px 16px;
+}
+.ap-ct .tools {
+  margin: 4px 0 12px;
+}
+.ap-st {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--pos) 14%, transparent);
+  color: var(--pos);
+}
+.ap-st.atr {
+  background: color-mix(in srgb, var(--neg) 14%, transparent);
+  color: var(--neg);
+}
+.ap-st.q {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--mute);
+}
+.ap-pay {
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 14px;
+}
+.ap-pay.on {
+  background: var(--pos);
+  border-color: var(--pos);
+  color: #fff;
+}
+.ap-pay.late {
+  border-color: var(--neg);
+  color: var(--neg);
+}
+@media (max-width: 700px) {
+  .ap-ct > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ap-ct .v.hm {
+    display: none;
+  }
+  .ap-ex {
+    grid-template-columns: 70px minmax(0, 1fr) 40px;
+  }
+  .ap-ex .fl.md {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 520px) {
+  .ap-f,
+  .ap-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-nx button,
+  .ap-ct .pr i {
+    transition: none;
+  }
+}
+
+/* contrato no topo, reposição e tabelas compactas */
+.ap-ksel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ap-ksel button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.ap-ksel button.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--onacc, #fff);
+}
+.ap-gh {
+  margin: 18px 0 6px;
+}
+.ap-gh small {
+  font-weight: 400;
+  color: var(--mute);
+}
+#apSimBox > .ap-kpi {
+  margin-bottom: 18px;
+}
+.ap-rola {
+  max-height: 320px;
+}
+.ap-rola .ap-t td,
+.ap-rola .ap-t th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.ap-ct.sel > summary {
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.ap-amzl {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.ap-amzl > div {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--acc) 8%, transparent);
+}
+.ap-rbar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin: 2px 0 14px;
+}
+.ap-rbar i {
+  display: block;
+  height: 100%;
+  background: var(--pos, #0a7a3d);
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+.ap-rh {
+  margin-top: 10px;
+}
+.ap-rh > summary {
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ap-rh > summary small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.ap-graf .hj {
+  stroke-dasharray: 3 4;
+}
+.ap-graf .hjt {
+  font-size: 11px;
+  fill: var(--mute);
+}
+@media (max-width: 700px) {
+  .ap-top .ap-kpi > div.ap-hi,
+  #apRepKpi > div.ap-hi {
+    grid-column: 1 / -1;
+  }
+  .ap-top .ap-kpi,
+  #apRepKpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .ap-t .ap-mo {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  #apCtrKpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* gráficos compactos: contrato no topo e simulador */
+#apCSvg {
+  height: 150px;
+}
+#apSvg {
+  height: 220px;
+}
+.ap-gh2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin: 14px 0 4px;
+}
+.ap-gh2 .h3s {
+  margin: 0;
+}
+.ap-gh2 .ap-leg {
+  margin: 0;
+}
+.ap-gn {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.ap-gn span {
+  cursor: help;
+  color: var(--mute);
 }
