@@ -46,6 +46,16 @@ jobs:
           cp -r css js fonts site/
           # carimba a versão no service worker para o app avisar "Nova versão"
           sed -i "s/__VERSAO__/${GITHUB_SHA::8}/" site/sw.js
+      - name: Minificar CSS e JS
+        # só a cópia publicada é minificada; o repositório continua legível
+        run: npx --yes esbuild@0.24 site/css/*.css site/js/*.js --minify --outdir=site --outbase=site --allow-overwrite --log-level=warning
+      - name: Testar a tela já minificada
+        # roda o mesmo teste de tela sobre a versão que vai para o ar
+        run: |
+          cp -r tests site/tests
+          ln -s ../node_modules site/node_modules
+          node --test site/tests/tela.test.mjs
+          rm -rf site/tests site/node_modules
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
