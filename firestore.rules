@@ -1,0 +1,27 @@
+rules_version = '2';
+// Só a conta Google do dono entra. Troque o e-mail abaixo se mudar de conta.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dono() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['patricksouzadealencar99@gmail.com'];
+    }
+    match /alenbank/meta {
+      allow read, write: if dono();
+      match /partes/{id} {
+        allow read, write: if dono();
+      }
+      match /backups/{resto=**} {
+        allow read, write: if dono();
+      }
+      match /tokens/{id} {
+        allow read, write: if dono();
+      }
+      // log de auditoria: só acrescenta, nunca edita nem apaga
+      match /log/{id} {
+        allow read, create: if dono();
+      }
+    }
+  }
+}

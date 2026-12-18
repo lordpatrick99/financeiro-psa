@@ -6,13 +6,16 @@ const ARQ = [
   "./",
   "index.html",
   "css/estilos.css",
+  "js/vendor/firebase-app-compat.js",
+  "js/vendor/firebase-auth-compat.js",
+  "js/vendor/firebase-firestore-compat.js",
+  "js/vendor/firebase-messaging-compat.js",
+  "js/firebase-config.js",
+  "js/nuvem.js",
   "js/icones.js",
   "js/calculos.js",
   "js/app.js",
-  "js/ui.js",
-  "js/mx.js",
-  "js/moderno.js",
-  "js/premium.js",
+  "js/interface.js",
   "js/alenpay.js",
   "fonts/inter.woff2",
   "fonts/outfit.woff2",
@@ -76,4 +79,44 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return; // API e PDFs: direto na rede
   e.respondWith(e.request.mode === "navigate" ? pagina(e.request) : arquivo(e));
+});
+
+// Notificações push (Firebase Cloud Messaging). O Apps Script das 7h manda só "data",
+// e aqui o aviso é montado: título, texto e para onde abrir ao tocar.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    const j = e.data ? e.data.json() : {};
+    d = j.data || j.notification || j;
+  } catch {
+    d = { corpo: e.data ? e.data.text() : "" };
+  }
+  const titulo = d.titulo || d.title || "AlenBank";
+  e.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: d.corpo || d.body || "",
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: d.tag || "alenbank",
+      renotify: true,
+      data: { url: d.url || "./#alenpay" },
+    }),
+  );
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const alvo = new URL(e.notification.data?.url || "./", self.registration.scope).href;
+  e.waitUntil(
+    (async () => {
+      const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const c of cs) {
+        if (c.url.startsWith(self.registration.scope)) {
+          await c.focus();
+          c.postMessage({ tipo: "abrir", url: alvo });
+          return;
+        }
+      }
+      await self.clients.openWindow(alvo);
+    })(),
+  );
 });

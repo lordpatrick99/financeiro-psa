@@ -10,6 +10,16 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" href="icon-192.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1125x2436.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2688.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-828x1792.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="AlenBank" />
@@ -28,8 +38,10 @@
       try {
         document.documentElement.dataset.theme =
           localStorage.getItem("fpsa_tema") || "light";
-        if (localStorage.getItem("fpsa_pin"))
+        if (localStorage.getItem("fpsa_pin") || localStorage.getItem("fpsa_bio"))
           document.documentElement.classList.add("locked");
+        if (localStorage.getItem("fpsa_priv") === "1")
+          document.documentElement.classList.add("priv");
       } catch (e) {
         document.documentElement.dataset.theme = "light";
       }
@@ -54,6 +66,10 @@
     <div class="lock" id="lock" aria-live="polite">
       <span class="logo" aria-hidden="true"></span>
       <p id="lockMsg">Digite sua senha</p>
+      <button type="button" class="bio-btn" id="bBioLock" hidden>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16a4 4 0 0 0 6 0" /></svg>
+        <span>Entrar com Face ID</span>
+      </button>
       <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
       <div class="pad" id="pad">
         <button>1</button><button>2</button><button>3</button><button>4</button
@@ -61,6 +77,19 @@
         ><button>9</button><button class="t" data-k="esq">Esqueci</button
         ><button>0</button
         ><button class="t" data-k="del" aria-label="Apagar">⌫</button>
+      </div>
+    </div>
+
+    <div class="login" id="login" hidden>
+      <div class="login-c">
+        <span class="logo" aria-hidden="true"></span>
+        <h1>AlenBank</h1>
+        <p>Entre com sua conta Google. É só uma vez em cada aparelho.</p>
+        <button type="button" class="g-btn" id="bLogin">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          <span>Entrar com Google</span>
+        </button>
+        <p id="loginMsg" class="login-msg" aria-live="polite"></p>
       </div>
     </div>
 
@@ -137,7 +166,7 @@
               </svg></button
             ><button
               id="bSync"
-              title="Buscar dados atualizados do Drive"
+              title="Buscar dados atualizados"
               aria-label="Atualizar dados"
             >
               <svg
@@ -154,6 +183,14 @@
                 <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
                 <path d="M21 3v5h-5" />
               </svg></button
+            ><button
+              id="bOlho"
+              title="Esconder valores"
+              aria-label="Esconder valores"
+              aria-pressed="false"
+            >
+              <svg class="ico olho-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+              <svg class="ico olho-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.7 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.2 3.1M6.6 6.6C3.7 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg></button
             ><button
               id="bTema"
               class="no-menu"
@@ -227,6 +264,7 @@
           </div>
           <div class="kp" id="kp"></div>
         </div>
+        <div class="rsm" id="resumo" aria-label="Resumo"></div>
         <div class="comp">
           <div class="bar" id="bar"></div>
           <div class="leg" id="leg"></div>
@@ -239,6 +277,26 @@
     </header>
 
     <main class="wrap" id="vPainel">
+      <section class="card" id="graficos" aria-labelledby="grT">
+        <div class="sh">
+          <div>
+            <h2 id="grT">Seu dinheiro</h2>
+            <p>Patrimônio ao longo do tempo e onde ele está hoje</p>
+          </div>
+          <button id="tgGr" aria-expanded="true">Esconder gráficos</button>
+        </div>
+        <div id="grBox">
+        <div class="seg gr-per" id="grPer" role="tablist" aria-label="Período do gráfico">
+          <button data-d="90">3M</button><button data-d="180">6M</button
+          ><button data-d="365" class="on">1A</button><button data-d="0">Tudo</button>
+        </div>
+        <div class="gr2">
+          <figure class="gr-l" id="grLinha" aria-label="Patrimônio ao longo do tempo"></figure>
+          <figure class="gr-p" id="grPizza" aria-label="Onde o dinheiro está"></figure>
+        </div>
+        </div>
+      </section>
+
       <nav class="scroll">
         <a href="#emprestimos">Empréstimos</a
         ><a href="#investimentos">Investimentos</a
@@ -673,7 +731,9 @@
             ><button id="ctHoje">Hoje</button>
           </div>
           <div class="tools">
-            <button id="bPdfCt" title="Gerar PDF resumido de uma pessoa">
+            <button id="bImpFat" title="Ler a fatura do Santander (PDF, CSV ou Excel) e lançar as compras">
+              Importar fatura</button
+            ><button id="bPdfCt" title="Gerar PDF resumido de uma pessoa">
               PDF resumo</button
             ><button id="bFechaCt" title="Fechar o mês do cartão e passar para o próximo">
               Fechar mês</button
@@ -1009,11 +1069,27 @@
         </button>
       </div>
       <div class="sheet-b">
+      <section class="card" id="cfgSeg">
+        <div class="sh">
+          <div>
+            <h2>Conta e segurança</h2>
+            <p id="cfgConta">Login Google, Face ID e bloqueio após 20 min sem uso</p>
+          </div>
+        </div>
+        <div class="tools">
+          <button class="pri" id="bBio">Ligar Face ID</button
+          ><button id="bPin">Senha do app</button
+          ><button id="bPush">Ativar notificações</button
+          ><button id="bLog">Histórico de alterações</button
+          ><button id="bSair">Sair da conta</button>
+        </div>
+        <p id="pushMsg" class="note note-w"></p>
+      </section>
       <section class="card" id="nuvem">
         <div class="sh">
           <div>
-            <h2>Google Drive e backup</h2>
-            <p>Salvamento automático no seu Drive</p>
+            <h2>Nuvem e backup</h2>
+            <p>Salvamento automático · um backup por dia</p>
           </div>
         </div>
         <p id="cloudInfo" class="note note-w"></p>
@@ -1028,8 +1104,7 @@
             >Abrir pasta no Drive</a
           >
           <button id="bRest">Restaurar backup</button
-          ><button id="bPin">Senha do app</button
-          ><button id="bConn">Conexão do app</button
+          ><button id="bConn">Conexão do app (Drive antigo)</button
           ><button id="bBaixar">Baixar JSON</button>
           <button id="bCopy">Copiar dados (JSON)</button>
           <label class="btn"
@@ -1068,14 +1143,16 @@
       <span id="tMsg"></span><button id="tUndo">Desfazer</button>
     </div>
 
+    <script src="js/vendor/firebase-app-compat.js"></script>
+    <script src="js/vendor/firebase-auth-compat.js"></script>
+    <script src="js/vendor/firebase-firestore-compat.js"></script>
+    <script src="js/vendor/firebase-messaging-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/nuvem.js"></script>
     <script src="js/icones.js"></script>
     <script src="js/calculos.js"></script>
     <script src="js/app.js"></script>
-    <script src="js/ui.js"></script>
-
-    <script src="js/mx.js"></script>
-    <script src="js/moderno.js"></script>
-    <script src="js/premium.js"></script>
+    <script src="js/interface.js"></script>
     <script src="js/alenpay.js"></script>
 
     <script>
