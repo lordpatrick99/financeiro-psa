@@ -9,10 +9,13 @@ on:
       - "sw.js"
       - "manifest.webmanifest"
       - "*.png"
+      - "splash/**"
       - "css/**"
       - "js/**"
       - "fonts/**"
       - "tests/**"
+      - "src/**"
+      - "tools/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,9 +35,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Conferir js/app.js (montado de src/app/)
+        run: node tools/montar.mjs --conferir
       - name: Testar os cálculos
         run: node --test tests/calculos.test.mjs
-      - name: Testar a tela (abre o app e passa pelas 3 abas)
+      - name: Testar a tela (abre o app e passa pelas 4 abas)
         run: |
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
@@ -43,7 +48,7 @@ jobs:
         run: |
           mkdir -p site
           cp index.html sw.js manifest.webmanifest *.png site/
-          cp -r css js fonts site/
+          cp -r css js fonts splash site/
           # carimba a versão no service worker para o app avisar "Nova versão"
           sed -i "s/__VERSAO__/${GITHUB_SHA::8}/" site/sw.js
       - name: Minificar CSS e JS
