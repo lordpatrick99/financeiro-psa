@@ -2,7 +2,7 @@
  * AlenBank · Avisos das 7h (Google Apps Script)
  *
  * Lê os dados do Firebase (Firestore) e, todo dia às 7h (horário de Fortaleza):
- *   1. manda o resumo do dia por e-mail e push: o que vence hoje (juros, Negócios, AlenPay),
+ *   1. manda o resumo do dia por push (e por e-mail só quando há algo atrasado): o que vence hoje (juros, Negócios, AlenPay),
  *      o que está atrasado (AlenPay com multa e mora do dia) e quanto ainda pode gastar no cartão;
  *   2. as contas são as mesmas do app (lê o js/calculos.js publicado);
  *   3. guarda um backup em JSON no Drive (pasta "Financeiro PSA/Backups Firebase", mantém 60).
@@ -315,9 +315,14 @@ function enviarResumo_(S, em, prefixo) {
     t = textoPush_(r);
   const para = P.getProperty("EMAIL_PARA") || Session.getEffectiveUser().getEmail();
   const assunto = (prefixo || "") + t.titulo.replace(/^AlenBank · /, "AlenBank: ");
-  MailApp.sendEmail({ to: para, subject: assunto, htmlBody: emailHtml_(r), name: "AlenBank" });
+  // push todo dia; e-mail só quando há algo atrasado (fica o registro completo da cobrança)
+  let mail = "sem e-mail (nada atrasado)";
+  if (r.atrasados.length) {
+    MailApp.sendEmail({ to: para, subject: assunto, htmlBody: emailHtml_(r), name: "AlenBank" });
+    mail = "e-mail enviado";
+  }
   const p = enviarPush((prefixo || "") + t.titulo, t.corpo, r.atrasados.length || r.hoje.length ? "./#alenpay" : "./#cartao");
-  return "e-mail enviado · push " + p + " · " + t.titulo + " | " + t.corpo.replace(/\n/g, " | ");
+  return mail + " · push " + p + " · " + t.titulo + " | " + t.corpo.replace(/\n/g, " | ");
 }
 function avisoDiario() {
   const S = lerDados();
