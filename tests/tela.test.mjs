@@ -69,7 +69,11 @@ before(async () => {
   pag = await ctx.newPage();
   pag.on("pageerror", (e) => erros.push(String(e)));
   await pag.goto(url);
-  await pag.evaluate((d) => localStorage.setItem("financeiro_psa_cache", JSON.stringify(d)), DADOS);
+  // sem Firebase no teste: usa só a cópia do aparelho
+  await pag.evaluate((d) => {
+    localStorage.setItem("fpsa_modo", "local");
+    localStorage.setItem("financeiro_psa_cache", JSON.stringify(d));
+  }, DADOS);
   await pag.reload();
   await pag.waitForTimeout(800);
   await pag.keyboard.press("Escape");
