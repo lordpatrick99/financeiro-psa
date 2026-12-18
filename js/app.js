@@ -1,3 +1,4 @@
+/* GERADO por tools/montar.mjs a partir de src/app/*.js — edite os módulos, não este arquivo. */
 {
   const $ = (s) => document.querySelector(s);
   const esc = (s) =>
@@ -665,6 +666,215 @@
     }`;
   }
   /* indicadores de resultado: rendimento, juros do mês, atraso e concentração */
+
+  /* ---------- resumo do topo (4 cards) ---------- */
+  function renderResumo() {
+    const el = $("#resumo");
+    if (!el) return;
+    const R = FC.resumoTopo(S, today()),
+      p = R.proximo,
+      dd = p ? Math.round((new Date(p.date + "T12:00") - new Date(today() + "T12:00")) / 864e5) : 0;
+    el.innerHTML =
+      `<div><span>Total emprestado</span><b>${brl(R.emprestado)}</b><small>empréstimos + sua parte no AlenPay</small></div>` +
+      `<div><span>Juros a receber no mês</span><b>${brl(R.jurosMes)}</b><small>${R.jurosRecebidos ? brl(R.jurosRecebidos) + " já recebidos" : "empréstimos + parcelas AlenPay"}</small></div>` +
+      `<div><span>Próximo vencimento</span><b>${p ? brl(p.valor) : "—"}</b><small>${p ? `${dd === 0 ? "hoje" : dd === 1 ? "amanhã" : fdate(p.date).slice(0, 5) + " · em " + dd + " dias"} · ${esc(p.quem)}` : "nada em aberto"}</small></div>` +
+      `<div><span>Patrimônio total</span><b>${brl(R.patrimonio)}</b><small>disponível + investido + emprestado</small></div>`;
+  }
+
+  /* ---------- gráficos: patrimônio no tempo + pizza de onde está o dinheiro ---------- */
+  // cores categóricas validadas (azul, laranja, água, amarelo, magenta), na ordem fixa
+  const GCOR = {
+    light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"],
+    dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"],
+  };
+  const tema = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  let grDias = 365;
+  // recolhível (fica lembrado no aparelho)
+  function grOpen(o) {
+    const b = $("#tgGr"),
+      bx = $("#grBox");
+    if (!b || !bx) return;
+    bx.hidden = !o;
+    b.textContent = o ? "Esconder gráficos" : "Mostrar gráficos";
+    b.setAttribute("aria-expanded", o);
+    try {
+      localStorage.setItem("fpsa_gr", o ? "1" : "0");
+    } catch {}
+    if (o && S) renderGraf(calc());
+  }
+  if ($("#tgGr")) {
+    $("#tgGr").onclick = () => grOpen($("#grBox").hidden);
+    let o = true;
+    try {
+      o = localStorage.getItem("fpsa_gr") !== "0";
+    } catch {}
+    grOpen(o);
+  }
+  {
+    const g = $("#grPer");
+    g &&
+      (g.onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        grDias = +b.dataset.d;
+        g.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+        S && renderGraf(calc());
+      });
+  }
+  const milR = (v) =>
+    "R$ " +
+    (Math.abs(v) >= 1e6
+      ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi"
+      : Math.abs(v) >= 1e3
+        ? Math.round(v / 1e3).toLocaleString("pt-BR") + " mil"
+        : Math.round(v).toLocaleString("pt-BR"));
+  function renderGraf(c) {
+    const L = $("#grLinha"),
+      P = $("#grPizza");
+    if (!L || !P || $("#grBox")?.hidden) return;
+    const cor = GCOR[tema()];
+    /* linha */
+    const ini = grDias ? new Date(Date.now() - grDias * 864e5).toISOString().slice(0, 10) : "";
+    const pts = Object.keys(S.serie)
+      .sort()
+      .filter((k) => k >= ini && Array.isArray(S.serie[k]) && S.serie[k][7] != null)
+      .map((k) => [k, +S.serie[k][7]]);
+    if (pts.length < 2) {
+      L.innerHTML = `<div class="gr-vz">O gráfico aparece conforme os dias passam: o app guarda o patrimônio de cada dia.</div>`;
+    } else {
+      // desenha no tamanho real (texto sem distorcer no celular)
+      const W = Math.max(280, Math.round(L.getBoundingClientRect().width) || 640),
+        H = innerWidth <= 760 ? 180 : 220,
+        pl = 8,
+        pr = 8,
+        pt = 14,
+        pb = 26;
+      const vs = pts.map((x) => x[1]);
+      let mn = Math.min(...vs),
+        mx = Math.max(...vs);
+      const pad = (mx - mn) * 0.12 || mx * 0.02 || 1;
+      mn -= pad;
+      mx += pad;
+      const X = (i) => pl + (i / (pts.length - 1)) * (W - pl - pr),
+        Y = (v) => pt + (1 - (v - mn) / (mx - mn)) * (H - pt - pb);
+      const d = pts.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(x[1]).toFixed(1)).join(""),
+        area = d + `L${X(pts.length - 1).toFixed(1)} ${H - pb}L${X(0).toFixed(1)} ${H - pb}Z`;
+      const grid = [0.25, 0.5, 0.75]
+        .map((f) => {
+          const v = mn + (mx - mn) * (1 - f),
+            y = pt + f * (H - pt - pb);
+          return `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" class="gr-g"/><text x="${pl}" y="${y - 4}" class="gr-t">${milR(v)}</text>`;
+        })
+        .join("");
+      const lab = [0, Math.floor((pts.length - 1) / 2), pts.length - 1]
+        .map(
+          (i, j) =>
+            `<text x="${X(i)}" y="${H - 6}" text-anchor="${j === 0 ? "start" : j === 2 ? "end" : "middle"}" class="gr-t">${fdate(pts[i][0]).slice(0, 5)}</text>`,
+        )
+        .join("");
+      const df = vs[vs.length - 1] - vs[0];
+      L.innerHTML =
+        `<figcaption><span>Patrimônio</span><b>${brl(vs[vs.length - 1])}</b><em class="${df >= 0 ? "up" : "down"}">${df >= 0 ? "+" : "−"}${brl(Math.abs(df))} no período</em></figcaption>` +
+        `<div class="gr-box"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Patrimônio de ${fdate(pts[0][0])} a ${fdate(pts[pts.length - 1][0])}"><defs><linearGradient id="grA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${cor[0]}" stop-opacity=".22"/><stop offset="1" stop-color="${cor[0]}" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#grA)"/><path d="${d}" fill="none" stroke="${cor[0]}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/><line class="gr-x" y1="${pt}" y2="${H - pb}" x1="-9" x2="-9"/>${lab}</svg><i class="gr-dot" style="--c:${cor[0]}"></i><div class="gr-tip" hidden></div></div>`;
+      const box = L.querySelector(".gr-box"),
+        tip = box.querySelector(".gr-tip"),
+        dot = box.querySelector(".gr-dot"),
+        cx = box.querySelector(".gr-x");
+      const mover = (e) => {
+        const r = box.getBoundingClientRect(),
+          f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+          i = Math.round(f * (pts.length - 1)),
+          xx = (X(i) / W) * r.width,
+          yy = (Y(pts[i][1]) / H) * r.height;
+        cx.setAttribute("x1", X(i));
+        cx.setAttribute("x2", X(i));
+        dot.style.cssText = `--c:${cor[0]};left:${xx}px;top:${yy}px;opacity:1`;
+        tip.hidden = false;
+        tip.innerHTML = `<small>${fdate(pts[i][0])}</small><b>${brl(pts[i][1])}</b>`;
+        tip.style.left = Math.min(r.width - 120, Math.max(0, xx - 60)) + "px";
+      };
+      box.onpointermove = mover;
+      box.onpointerdown = mover;
+      box.onpointerleave = () => {
+        tip.hidden = true;
+        dot.style.opacity = 0;
+        cx.setAttribute("x1", -9);
+        cx.setAttribute("x2", -9);
+      };
+    }
+    /* pizza (rosca) */
+    const fat = [
+      ["CDBs", c.cdb],
+      ["Imóveis e obras", c.imovelTot ?? c.imovel],
+      ["Emprestado", c.empV],
+      ["Disponível", c.banco],
+    ]
+      .map((x, i) => ({ n: x[0], v: Math.max(0, +x[1] || 0), c: cor[i] }))
+      .filter((x) => x.v > 0.005);
+    const tot = fat.reduce((t, x) => t + x.v, 0);
+    if (!tot) {
+      P.innerHTML = `<div class="gr-vz">Sem valores para mostrar.</div>`;
+      return;
+    }
+    const R = 80,
+      r0 = 54,
+      gap = fat.length > 1 ? 0.012 : 0;
+    let a = -Math.PI / 2;
+    const arco = (a0, a1) => {
+      const p = (ang, rr) => [100 + rr * Math.cos(ang), 100 + rr * Math.sin(ang)],
+        big = a1 - a0 > Math.PI ? 1 : 0,
+        [x0, y0] = p(a0, R),
+        [x1, y1] = p(a1, R),
+        [x2, y2] = p(a1, r0),
+        [x3, y3] = p(a0, r0);
+      return `M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${big} 0 ${x3} ${y3}Z`;
+    };
+    const fatias = fat
+      .map((x, i) => {
+        const ang = (x.v / tot) * Math.PI * 2,
+          a0 = a + gap,
+          a1 = a + Math.max(ang - gap, 0.001);
+        a += ang;
+        return fat.length === 1
+          ? `<circle cx="100" cy="100" r="${(R + r0) / 2}" fill="none" stroke="${x.c}" stroke-width="${R - r0}" data-f="${i}"/>`
+          : `<path d="${arco(a0, a1)}" fill="${x.c}" data-f="${i}"/>`;
+      })
+      .join("");
+    P.innerHTML =
+      `<div class="gr-pz"><svg viewBox="0 0 200 200" role="img" aria-label="Distribuição do dinheiro">${fatias}</svg><div class="gr-c"><small id="grCn">Total</small><b id="grCv">${milR(tot)}</b></div></div>` +
+      `<ul class="gr-leg">${fat
+        .map(
+          (x, i) =>
+            `<li data-f="${i}"><i style="background:${x.c}"></i><span>${x.n}</span><b>${Math.round((x.v / tot) * 100)}%</b><small>${brl(x.v)}</small></li>`,
+        )
+        .join("")}</ul>`;
+    const foco = (i) => {
+      P.querySelectorAll("[data-f]").forEach((el) =>
+        el.classList.toggle("off", i != null && +el.dataset.f !== i),
+      );
+      $("#grCn").textContent = i == null ? "Total" : fat[i].n;
+      $("#grCv").textContent = i == null ? milR(tot) : Math.round((fat[i].v / tot) * 100) + "%";
+    };
+    P.querySelectorAll("[data-f]").forEach((el) => {
+      el.onpointerenter = () => foco(+el.dataset.f);
+      el.onpointerleave = () => foco(null);
+      el.onclick = () => foco(+el.dataset.f);
+    });
+  }
+  {
+    let rt = 0,
+      lw = innerWidth;
+    addEventListener("resize", () => {
+      if (innerWidth === lw) return;
+      lw = innerWidth;
+      clearTimeout(rt);
+      rt = setTimeout(() => S && renderGraf(calc()), 200);
+    });
+  }
+  new MutationObserver(() => S && renderGraf(calc())).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
   function renderInd(c) {
     const el = $("#ind");
     if (!el) return;
@@ -960,6 +1170,8 @@
       .join("");
     heroChart();
     renderPat(c);
+    renderResumo();
+    renderGraf(c);
     renderInd(c);
     document.querySelectorAll("#per button").forEach((b) => {
       const on = +b.dataset.p === kpPer;
@@ -1116,6 +1328,7 @@
     }
     undo.push(JSON.stringify(S));
     undoMsg.push(msg);
+    pend.push(msg);
     if (undo.length > 30) {
       undo.shift();
       undoMsg.shift();
@@ -1132,7 +1345,8 @@
     toast(msg, true);
     $("#bUndo").disabled = false;
   }
-  let undoMsg = [];
+  let undoMsg = [],
+    pend = []; // mensagens ainda não salvas (vão para o log de auditoria)
   // ponte para js/alenpay.js (mesmos dados, desfazer e salvamento no Drive)
   window.FPSA = {
     get S() {
@@ -1153,6 +1367,7 @@
     window.__mxMut = Date.now();
     S = norm(JSON.parse(undo.pop()));
     const m = undoMsg.pop();
+    pend.push("Desfeito: " + (m || "última alteração"));
     render();
     queue();
     toast("Desfeito: " + (m || "última alteração"));
@@ -1181,10 +1396,15 @@
       }
     },
   };
-  const REMOTE = !GS && !!(CFG.url && CFG.key),
-    ONLINE = GS || REMOTE;
-  const api = (fn, ...a) =>
-    GS
+  // Firebase (js/nuvem.js) quando configurado; senão, a API antiga do Drive
+  const FB = !!(window.Nuvem && Nuvem.ativo),
+    temDrive = !!(CFG.url && CFG.key),
+    REMOTE = !FB && !GS && temDrive,
+    ONLINE = FB || GS || REMOTE,
+    ONDE = FB ? "nuvem" : "Drive";
+  const api = (fn, ...a) => (FB ? Nuvem[fn](...a) : apiDrive(fn, ...a));
+  const apiDrive = (fn, ...a) =>
+    GS && !FB
       ? new Promise((ok, no) =>
           google.script.run
             .withSuccessHandler(ok)
@@ -1263,7 +1483,14 @@
     saving = true;
     again = false;
     try {
-      const r = await api("salvar", JSON.stringify(S), ver);
+      const msgs = pend.splice(0);
+      let r;
+      try {
+        r = await api("salvar", JSON.stringify(S), ver, msgs);
+      } catch (e) {
+        pend.unshift(...msgs);
+        throw e;
+      }
       if (r.conflito) {
         S = norm(JSON.parse(r.data));
         ver = r.versao;
@@ -1275,7 +1502,7 @@
         );
       } else {
         ver = r.versao;
-        status("ok", "Salvo no Drive às " + fdt(Date.now()).slice(11));
+        status("ok", `Salvo ${FB ? "na nuvem" : "no Drive"} às ` + fdt(Date.now()).slice(11));
       }
     } catch (e) {
       status("err", "Não salvou — tentando de novo");
@@ -2468,7 +2695,7 @@
       }
       while (saving) await new Promise((r) => setTimeout(r, 200));
       await carregar();
-      toast("Dados atualizados do Drive");
+      toast("Dados atualizados da " + ONDE);
     } catch (e) {
       toast("Não consegui atualizar: " + ((e && e.message) || "sem internet"));
     } finally {
@@ -3458,7 +3685,7 @@
         .slice(0, lmt)
         .map(
           (i) =>
-            `<tr data-a="ctEd" data-id="${esc(i.id)}" title="Toque para editar"><td data-l="Data">${fdate(i.data).slice(0, 5)}</td><td data-l="Descrição" class="nm ds" title="${esc(i.desc)}">${esc(lojaN(i.desc))}</td><td data-l="Parcela">${i.pn > 1 ? i.pAt + "/" + i.pn : "Única"}${i.pn > 1 && i.pAt >= i.pn ? '<span class="chip late">última</span>' : ""}</td><td data-l="Valor" class="n">${brl(i.valor)}</td><td data-l="Pessoa" data-a="ctPes" data-p="${esc(i.pessoa)}" title="${pes === i.pessoa ? "Tirar filtro" : "Ver só as compras de " + esc(i.pessoa)}"><span class="pchip ${pes === i.pessoa ? "on" : ""}" style="--c:${corP(i.pessoa)}">${esc(i.pessoa || "—")}${pes === i.pessoa ? " ×" : ""}</span></td><td data-l="PG">${fut ? '<span class="note">—</span>' : `<button class="pgb ${i.pg ? "on" : ""}" data-a="ctPg" data-id="${esc(i.id)}" title="${i.pg ? "Pago" : "Marcar como pago"}">${i.pg ? "✓" : "○"}</button>`}</td></tr>`,
+            `<tr data-a="ctEd" data-id="${esc(i.id)}" title="Toque para editar"><td data-l="Data">${fdate(i.data).slice(0, 5)}</td><td data-l="Descrição" class="nm ds" title="${esc(i.desc)}">${esc(lojaN(i.desc))}${i.cat ? `<span class="catc">${esc(i.cat)}</span>` : ""}</td><td data-l="Parcela">${i.pn > 1 ? i.pAt + "/" + i.pn : "Única"}${i.pn > 1 && i.pAt >= i.pn ? '<span class="chip late">última</span>' : ""}</td><td data-l="Valor" class="n">${brl(i.valor)}</td><td data-l="Pessoa" data-a="ctPes" data-p="${esc(i.pessoa)}" title="${pes === i.pessoa ? "Tirar filtro" : "Ver só as compras de " + esc(i.pessoa)}"><span class="pchip ${pes === i.pessoa ? "on" : ""}" style="--c:${corP(i.pessoa)}">${esc(i.pessoa || "—")}${pes === i.pessoa ? " ×" : ""}</span></td><td data-l="PG">${fut ? '<span class="note">—</span>' : `<button class="pgb ${i.pg ? "on" : ""}" data-a="ctPg" data-id="${esc(i.id)}" title="${i.pg ? "Pago" : "Marcar como pago"}">${i.pg ? "✓" : "○"}</button>`}</td></tr>`,
         )
         .join("") +
         (vis.length > 9 && !filt
@@ -3493,10 +3720,9 @@
         (ps.length
           ? `<div class="r r4" style="font-weight:600"><span>Total</span><span></span><span class="num">${brl(tot)}</span><span></span></div>`
           : "") || '<p class="empty">Sem compras neste mês.</p>';
-    // indicadores do cartão no topo: fatura, sua parte, quanto os outros devem e a próxima
+    // indicadores do cartão no topo: fatura, quanto os outros devem e a próxima
     if ($("#ctKpi")) {
       const ehPat = (n) => /^patrick\b/i.test(String(n || "").trim()),
-        sua = ps.filter(([n]) => ehPat(n)).reduce((a, [, v]) => a + v, 0),
         outros = ps.filter(([n]) => !ehPat(n)),
         devem = outros.reduce(
           (a, [n, v]) => a + Math.max(0, v - (pgP[n] || 0)),
@@ -3509,7 +3735,6 @@
         mes = (kk) => MES[+kk.slice(5) - 1].toLowerCase();
       $("#ctKpi").innerHTML =
         `<div><span>Fatura de ${mes(k)}${fut ? " (previsão)" : ""}</span><b>${brl(tot)}</b><small>${its.length} compra${its.length === 1 ? "" : "s"}${fut ? "" : " · " + brl(pg) + " já pago"}</small></div>` +
-        `<div><span>Sua parte</span><b>${brl(sua)}</b><small>${tot ? Math.round((sua / tot) * 100) + "% da fatura" : "—"}</small></div>` +
         `<div class="${devem > 0.005 ? "warn" : ""}"><span>Outros ainda devem</span><b>${brl(devem)}</b><small>${devem > 0.005 ? nDev + " pessoa" + (nDev > 1 ? "s" : "") + " com saldo em aberto" : "ninguém deve nada"}</small></div>` +
         `<div><span>Próxima fatura · ${mes(kn)}</span><b>${brl(prox)}</b><small>${Math.abs(dfp) < 0.005 ? "igual a esta" : `<span class="${dfp < 0 ? "pos" : "negt"}">${dfp > 0 ? "+" : "−"}${brl(Math.abs(dfp))}</span> pelas parcelas que faltam`}</small></div>`;
     }
@@ -4365,8 +4590,26 @@
         type: "date",
         value: i.data || today(),
       },
+      {
+        k: "cat",
+        label: "Categoria (opcional)",
+        type: "list",
+        value: i.cat || "",
+        options: catsCt(),
+      },
     ];
   };
+  const regrasCt = () =>
+    S.cartao.regras && S.cartao.regras.length ? S.cartao.regras : FC.REGRAS_PADRAO;
+  const catsCt = () =>
+    [
+      ...new Set([
+        ...regrasCt().map((r) => r.cat),
+        ...S.cartao.itens.map((x) => x.cat),
+      ]),
+    ]
+      .filter(Boolean)
+      .sort();
   const fixCt = (o) => {
     const pn = Math.max(1, parseInt(o.pn) || 1);
     return {
@@ -4376,6 +4619,7 @@
       data: o.data,
       pn,
       pa: Math.min(pn, Math.max(1, parseInt(o.pa) || 1)),
+      ...(o.cat ? { cat: o.cat } : {}),
     };
   };
   $("#bCompra").onclick = () =>
@@ -4393,6 +4637,225 @@
         info: `Entra na tabela de ${kLong(S.cartao.ref)}. Nos meses seguintes a parcela avança sozinha e some quando acabar.`,
       },
     );
+
+  /* ---------- importar fatura (PDF / CSV / Excel) com regras de categoria ---------- */
+  const carregaScript = (src) =>
+    new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = ok;
+      s.onerror = () => no(new Error("não consegui carregar " + src));
+      document.head.appendChild(s);
+    });
+  async function lerPdfFatura(file) {
+    const base = new URL("js/vendor/", location.href).href;
+    const pdfjs = await import(base + "pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.mjs";
+    const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+    // fatura com senha (o Santander às vezes usa parte do CPF)
+    task.onPassword = (cb, motivo) => {
+      const p = prompt(
+        motivo === 2
+          ? "Senha errada. Digite a senha do PDF da fatura:"
+          : "Este PDF tem senha. Digite a senha (geralmente os primeiros números do CPF):",
+      );
+      if (p == null) task.destroy();
+      else cb(p);
+    };
+    const doc = await task.promise,
+      linhas = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pg = await doc.getPage(n),
+        tc = await pg.getTextContent();
+      const its = tc.items
+        .filter((i) => i.str && i.str.trim())
+        .map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0 }))
+        .sort((a, b) => b.y - a.y || a.x - b.x);
+      let cur = [],
+        y = null;
+      const fecha = () => {
+        if (!cur.length) return;
+        cur.sort((a, b) => a.x - b.x);
+        let t = "",
+          fim = null;
+        for (const i of cur) {
+          t += (fim != null && i.x - fim > 1 ? " " : "") + i.s;
+          fim = i.x + i.w;
+        }
+        linhas.push(t);
+        cur = [];
+      };
+      for (const i of its) {
+        if (y != null && Math.abs(i.y - y) > 3) fecha();
+        if (!cur.length) y = i.y;
+        cur.push(i);
+      }
+      fecha();
+    }
+    return FC.faturaTexto(linhas, S.cartao.ref);
+  }
+  async function lerPlanilhaFatura(file) {
+    if (/\.csv$|\.txt$/i.test(file.name))
+      return FC.faturaTabela(FC.csvLer(await file.text()), S.cartao.ref);
+    if (!window.XLSX) await carregaScript("js/vendor/xlsx.full.min.js");
+    const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: "array" });
+    let r = [];
+    for (const nome of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: "" });
+      r = r.concat(FC.faturaTabela(rows, S.cartao.ref));
+    }
+    return r;
+  }
+  function abrirDlg(html) {
+    const d = $("#dlg");
+    d.innerHTML = html;
+    d.onsubmit = (e) => e.preventDefault();
+    $("#toast").classList.remove("on");
+    $("#ov").classList.add("on");
+    const x = d.querySelector("#dX");
+    if (x) x.onclick = () => $("#ov").classList.remove("on");
+    return d;
+  }
+  function abrirImport() {
+    if (!need() || !S.cartao) return;
+    const d = abrirDlg(
+      `<h3>Importar fatura</h3><p class="note" style="max-width:none;margin-top:-4px">As compras entram na fatura de <b>${esc(kLong(S.cartao.ref))}</b>, em ordem de data e com a parcela certa. O campo Pessoa fica em branco para você preencher. O que já está lançado é reconhecido e fica de fora.</p>` +
+        `<label class="imp-drop" id="impDrop"><b>Escolher arquivo da fatura</b>PDF, CSV ou Excel (.xls / .xlsx) do Santander<input type="file" id="impF" accept=".pdf,.csv,.txt,.xls,.xlsx,application/pdf,text/csv" hidden></label>` +
+        `<p class="note" id="impMsg" style="max-width:none"></p>` +
+        `<div class="ft"><button type="button" id="impRg">Regras de categoria</button><button type="button" id="dX">Cancelar</button></div>`,
+    );
+    const ler = async (f) => {
+      if (!f) return;
+      $("#impMsg").textContent = "Lendo " + f.name + "…";
+      try {
+        const lin = /\.pdf$/i.test(f.name) || f.type === "application/pdf"
+          ? await lerPdfFatura(f)
+          : await lerPlanilhaFatura(f);
+        if (!lin.length) {
+          $("#impMsg").textContent =
+            "Não encontrei compras nesse arquivo. Se for PDF escaneado (imagem), baixe o CSV/Excel no internet banking.";
+          return;
+        }
+        previaImport(
+          FC.prepararFatura(lin, itensMes(S.cartao.ref), regrasCt(), S.cartao.itens),
+          f.name,
+        );
+      } catch (e) {
+        $("#impMsg").textContent = "Não consegui ler: " + ((e && e.message) || "erro");
+      }
+    };
+    $("#impF").onchange = (e) => ler(e.target.files[0]);
+    const dz = $("#impDrop");
+    dz.ondragover = (e) => e.preventDefault();
+    dz.ondrop = (e) => {
+      e.preventDefault();
+      ler(e.dataTransfer.files[0]);
+    };
+    $("#impRg").onclick = abrirRegras;
+  }
+  function previaImport(L, nome) {
+    const novas = L.filter((x) => !x.dup && !x.cred),
+      cats = catsCt();
+    const linha = (x, i) =>
+      `<tr class="${x.dup ? "dup" : ""}"><td><input type="checkbox" data-i="${i}" ${!x.dup && !x.cred ? "checked" : ""} aria-label="Lançar"></td><td>${fdate(x.data).slice(0, 5)}</td><td><input type="text" data-d="${i}" value="${esc(lojaN(x.desc))}">${x.dup ? '<small class="note">já lançada</small>' : x.cred ? '<small class="note">crédito/estorno</small>' : ""}</td><td>${x.pn > 1 ? x.pa + "/" + x.pn : "Única"}</td><td class="n">${brl(x.valor)}</td><td><input type="text" data-c="${i}" list="impCats" value="${esc(x.cat)}" placeholder="Categoria"></td></tr>`;
+    const d = abrirDlg(
+      `<h3>Conferir fatura</h3><p class="note" style="max-width:none;margin-top:-4px">${esc(nome)} · entra em ${esc(kLong(S.cartao.ref))}. Desmarque o que não quiser lançar.</p>` +
+        `<div class="imp-res"><div><span>Encontradas</span><b>${L.length}</b></div><div><span>Novas</span><b>${novas.length}</b></div><div><span>Já lançadas</span><b>${L.filter((x) => x.dup).length}</b></div></div>` +
+        `<div class="imp-list"><table><tbody>${L.map(linha).join("")}</tbody></table></div>` +
+        `<datalist id="impCats">${cats.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>` +
+        `<label class="fl chk" style="margin-top:10px"><input type="checkbox" id="impLembra" checked>Lembrar as categorias que eu mudar nas próximas faturas</label>` +
+        `<div class="ft"><button type="button" id="dX">Cancelar</button><button type="button" class="pri" id="impOk">Lançar</button></div>`,
+    );
+    const atual = () => {
+      const sel = [...d.querySelectorAll("[data-i]:checked")].map((c) => L[+c.dataset.i]);
+      $("#impOk").textContent = sel.length
+        ? `Lançar ${sel.length} compra${sel.length > 1 ? "s" : ""} · ${brl(sel.reduce((s, x) => s + x.valor, 0))}`
+        : "Nada marcado";
+      $("#impOk").disabled = !sel.length;
+    };
+    d.addEventListener("change", atual);
+    atual();
+    $("#impOk").onclick = () => {
+      const sel = [...d.querySelectorAll("[data-i]:checked")].map((c) => +c.dataset.i);
+      if (!sel.length) return;
+      const novasRg = [];
+      const itens = sel.map((i) => {
+        const x = L[i],
+          desc = d.querySelector(`[data-d="${i}"]`).value.trim() || x.desc,
+          cat = d.querySelector(`[data-c="${i}"]`).value.trim();
+        if (cat && cat !== x.cat && !x.porRegra)
+          novasRg.push({ t: FC.chaveFat(x.desc).split(" ").slice(0, 2).join(" "), cat });
+        return {
+          id: uid(),
+          desc,
+          pessoa: "",
+          valor: x.valor,
+          data: x.data,
+          pn: x.pn,
+          pa: x.pa,
+          pg: false,
+          ...(cat ? { cat } : {}),
+          imp: 1,
+        };
+      });
+      const lembra = $("#impLembra").checked;
+      $("#ov").classList.remove("on");
+      mutate(
+        `Cartão: fatura importada (${itens.length} compra${itens.length > 1 ? "s" : ""}, ${brl(itens.reduce((s, x) => s + x.valor, 0))})`,
+        (s) => {
+          s.cartao.itens.push(...itens);
+          if (lembra && novasRg.length) {
+            const rg = (s.cartao.regras && s.cartao.regras.length ? s.cartao.regras : FC.REGRAS_PADRAO).slice();
+            novasRg.forEach((r) => r.t && !rg.some((x) => x.t === r.t) && rg.unshift(r));
+            s.cartao.regras = rg;
+          }
+        },
+      );
+    };
+  }
+  function abrirRegras() {
+    let R = regrasCt().map((r) => ({ t: r.t, cat: r.cat }));
+    const desenha = () => {
+      const d = abrirDlg(
+        `<h3>Regras de categoria</h3><p class="note" style="max-width:none;margin-top:-4px">Se a descrição da compra tiver o trecho, ganha a categoria. Use | para alternativas (ex.: <b>ifood|rappi</b>). A primeira regra que bater vale.</p>` +
+          `<div class="regras">${R.map(
+            (r, i) =>
+              `<div class="rg" style="grid-template-columns:1.4fr 1fr auto"><input type="text" data-t="${i}" value="${esc(r.t)}" placeholder="trecho (ex.: ifood)"><input type="text" data-k="${i}" value="${esc(r.cat)}" placeholder="categoria"><button type="button" class="sm" data-x="${i}" aria-label="Apagar regra">×</button></div>`,
+          ).join("")}</div>` +
+          `<div class="ft"><button type="button" id="rgNova">+ Regra</button><button type="button" id="rgPad">Voltar ao padrão</button><button type="button" id="dX">Cancelar</button><button type="button" class="pri" id="rgOk">Salvar regras</button></div>`,
+      );
+      const le = () =>
+        (R = R.map((r, i) => ({
+          t: d.querySelector(`[data-t="${i}"]`).value.trim(),
+          cat: d.querySelector(`[data-k="${i}"]`).value.trim(),
+        })));
+      d.querySelectorAll("[data-x]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            le();
+            R.splice(+b.dataset.x, 1);
+            desenha();
+          }),
+      );
+      $("#rgNova").onclick = () => {
+        le();
+        R.unshift({ t: "", cat: "" });
+        desenha();
+      };
+      $("#rgPad").onclick = () => {
+        R = FC.REGRAS_PADRAO.map((r) => ({ ...r }));
+        desenha();
+      };
+      $("#rgOk").onclick = () => {
+        le();
+        const ok = R.filter((r) => r.t && r.cat);
+        $("#ov").classList.remove("on");
+        mutate(`Cartão: regras de categoria (${ok.length})`, (s) => (s.cartao.regras = ok));
+      };
+    };
+    desenha();
+  }
+  $("#bImpFat").onclick = abrirImport;
   /* ---------- PDFs resumidos (cartão por pessoa e empréstimos) ---------- */
   let jsPdfP = null;
   const loadPdf = () =>
@@ -5591,14 +6054,117 @@
     [...$("#dots").children].forEach((d, i) =>
       d.classList.toggle("on", i < pinBuf.length),
     );
+  /* Face ID / digital (WebAuthn): uma chave só deste aparelho, liberada pela biometria */
+  const B64 = (buf) =>
+    btoa(String.fromCharCode(...new Uint8Array(buf)))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+  const UNB64 = (s) =>
+    Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+      c.charCodeAt(0),
+    );
+  const bioSalvo = () => {
+    try {
+      return localStorage.getItem("fpsa_bio") || "";
+    } catch {
+      return "";
+    }
+  };
+  const bioPode = async () => {
+    try {
+      return (
+        !!window.PublicKeyCredential &&
+        (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())
+      );
+    } catch {
+      return false;
+    }
+  };
+  const destravar = () => {
+    document.documentElement.classList.remove("locked");
+    pinBuf = "";
+    ultUso = Date.now();
+  };
+  async function bioCriar() {
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: "AlenBank", id: location.hostname },
+        user: {
+          id: crypto.getRandomValues(new Uint8Array(16)),
+          name: (window.Nuvem && Nuvem.email) || "AlenBank",
+          displayName: "AlenBank",
+        },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required",
+          residentKey: "discouraged",
+        },
+        timeout: 60000,
+        attestation: "none",
+      },
+    });
+    localStorage.setItem("fpsa_bio", B64(cred.rawId));
+  }
+  let bioRodando = false;
+  async function bioAbrir() {
+    const id = bioSalvo();
+    if (!id || bioRodando) return;
+    bioRodando = true;
+    $("#lockMsg").textContent = "Olhe para o celular…";
+    try {
+      await navigator.credentials.get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [
+            { type: "public-key", id: UNB64(id), transports: ["internal", "hybrid"] },
+          ],
+          userVerification: "required",
+          rpId: location.hostname,
+          timeout: 60000,
+        },
+      });
+      navigator.vibrate && navigator.vibrate(12);
+      destravar();
+    } catch (e) {
+      $("#lockMsg").textContent = pinSalvo()
+        ? "Toque no Face ID ou digite a senha"
+        : "Toque em Face ID para entrar";
+    } finally {
+      bioRodando = false;
+    }
+  }
+  const lockUi = () => {
+    const bio = !!bioSalvo(),
+      pin = !!pinSalvo();
+    $("#bBioLock").hidden = !bio;
+    $("#dots").hidden = $("#pad").hidden = !pin;
+    $("#lockMsg").textContent = bio ? "AlenBank bloqueado" : "Digite sua senha";
+  };
   const travar = () => {
-    if (!pinSalvo()) return;
+    if (!pinSalvo() && !bioSalvo()) return;
     pinBuf = "";
     pinDots();
-    $("#lockMsg").textContent = "Digite sua senha";
+    lockUi();
     document.documentElement.classList.add("locked");
     $("#ov").classList.remove("on");
+    if (bioSalvo()) setTimeout(bioAbrir, 350);
   };
+  $("#bBioLock").onclick = bioAbrir;
+  // abriu o app já bloqueado (cold start): prepara a tela e chama o Face ID
+  if (document.documentElement.classList.contains("locked")) {
+    if (!pinSalvo() && !bioSalvo())
+      document.documentElement.classList.remove("locked");
+    else {
+      lockUi();
+      if (bioSalvo()) setTimeout(bioAbrir, 500);
+    }
+  }
   $("#pad").onclick = async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -5606,6 +6172,21 @@
     if (k === "del") {
       pinBuf = pinBuf.slice(0, -1);
       pinDots();
+      return;
+    }
+    if (k === "esq" && FB) {
+      if (
+        confirm(
+          "Tirar a senha e o Face ID deste aparelho e entrar de novo com sua conta Google?",
+        )
+      ) {
+        try {
+          localStorage.removeItem("fpsa_pin");
+          localStorage.removeItem("fpsa_bio");
+        } catch {}
+        await Nuvem.sair();
+        location.reload();
+      }
       return;
     }
     if (k === "esq") {
@@ -5625,8 +6206,7 @@
     if (pinBuf.length === 4) {
       const ok = (await pinHash(pinBuf)) === pinSalvo();
       if (ok) {
-        document.documentElement.classList.remove("locked");
-        pinBuf = "";
+        destravar();
       } else {
         $("#dots").classList.add("err");
         $("#lockMsg").textContent = "Senha errada";
@@ -5645,11 +6225,69 @@
       b && b.click();
     } else if (e.key === "Backspace") $("#pad [data-k=del]").click();
   });
-  let escondido = 0;
+  // bloqueia depois de 20 minutos sem uso (com o app aberto ou em segundo plano)
+  const SEM_USO = 20 * 60000;
+  let escondido = 0,
+    ultUso = Date.now();
+  ["pointerdown", "keydown", "wheel", "touchstart"].forEach((ev) =>
+    document.addEventListener(ev, () => (ultUso = Date.now()), {
+      passive: true,
+      capture: true,
+    }),
+  );
+  setInterval(() => {
+    if (
+      !document.hidden &&
+      !document.documentElement.classList.contains("locked") &&
+      Date.now() - ultUso > SEM_USO
+    )
+      travar();
+  }, 30000);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) escondido = Date.now();
-    else if (escondido && Date.now() - escondido > 120000) travar();
+    else if (
+      escondido &&
+      Date.now() - Math.max(escondido, ultUso) > SEM_USO
+    )
+      travar();
   });
+  $("#bBio").onclick = async () => {
+    if (bioSalvo())
+      return form(
+        "Face ID / digital",
+        [],
+        () => {
+          try {
+            localStorage.removeItem("fpsa_bio");
+          } catch {}
+          toast("Face ID desligado neste aparelho.");
+          cfgSeg();
+        },
+        {
+          ok: "Desligar",
+          info: "O Face ID está ligado neste aparelho: o app pede ao abrir e depois de 20 minutos sem uso.",
+        },
+      );
+    if (!(await bioPode())) {
+      toast("Este aparelho não tem Face ID, Touch ID ou digital disponível para sites.");
+      return;
+    }
+    try {
+      await bioCriar();
+      toast("Face ID ligado. O app pede ao abrir e depois de 20 minutos sem uso.");
+      cfgSeg();
+    } catch (e) {
+      toast("Não consegui ligar o Face ID" + (e && e.name === "NotAllowedError" ? ": cancelado." : "."));
+    }
+  };
+  // Configurações › Segurança: mostra o que está ligado
+  function cfgSeg() {
+    const b = $("#bBio");
+    if (b) b.textContent = bioSalvo() ? "Face ID: ligado" : "Ligar Face ID";
+    const p = $("#bPin");
+    if (p) p.textContent = pinSalvo() ? "Senha: ligada" : "Criar senha";
+  }
+  cfgSeg();
   $("#bPin").onclick = () => {
     const tem = !!pinSalvo();
     form(
@@ -5675,6 +6313,7 @@
             localStorage.removeItem("fpsa_pin");
           } catch {}
           toast("Senha removida deste aparelho.");
+          cfgSeg();
           return;
         }
         if (!/^\d{4}$/.test(o.nova)) {
@@ -5688,7 +6327,8 @@
         try {
           localStorage.setItem("fpsa_pin", await pinHash(o.nova));
         } catch {}
-        toast("Senha criada. O app pede ao abrir e depois de 2 minutos fora.");
+        toast("Senha criada. O app pede ao abrir e depois de 20 minutos sem uso.");
+        cfgSeg();
       },
       {
         info: "Fica só neste aparelho. Se esquecer, dá para tirar a senha com a chave de acesso.",
@@ -5705,6 +6345,153 @@
       40,
     );
   };
+
+  /* ---------- desfazer várias ações + histórico de alterações (auditoria) ---------- */
+  function desfazerAte(n) {
+    if (!n || n > undo.length) return;
+    window.__mxMut = Date.now();
+    const msgs = undoMsg.slice(-n).reverse();
+    S = norm(JSON.parse(undo[undo.length - n]));
+    undo.splice(-n);
+    undoMsg.splice(-n);
+    pend.push(`Desfeito (${n}): ` + msgs.join(" · "));
+    render();
+    queue();
+    toast(n === 1 ? "Desfeito: " + msgs[0] : `${n} ações desfeitas`);
+    $("#bUndo").disabled = !undo.length;
+  }
+  const quando = (t) => {
+    const d = Date.now() - t;
+    if (d < 60000) return "agora";
+    if (d < 3600000) return Math.round(d / 60000) + " min atrás";
+    if (d < 86400000) return Math.round(d / 3600000) + " h atrás";
+    return fdt(t);
+  };
+  async function abrirHistorico() {
+    const sess = undoMsg
+      .map((m, i) => [String(undoMsg.length - i), m])
+      .reverse();
+    const lista = sess.length
+      ? `<div class="hlist">${sess
+          .map(
+            ([n, m], i) =>
+              `<div class="hl-i"><span><b>${esc(m)}</b><small>${i === 0 ? "última ação" : i + 1 + "ª mais recente"}</small></span><button type="button" class="sm" data-desf="${n}">${i === 0 ? "Desfazer" : "Voltar até aqui"}</button></div>`,
+          )
+          .join("")}</div>`
+      : '<p class="note">Nenhuma ação para desfazer nesta sessão.</p>';
+    const top =
+      `<h4 class="hl-t">Desfazer (esta sessão)</h4>${lista}` +
+      (FB
+        ? `<h4 class="hl-t">Quem mudou o quê (todos os aparelhos)</h4><div class="hlist" id="logL"><div class="sk sk-l"></div><div class="sk sk-l"></div><div class="sk sk-l"></div></div>`
+        : "");
+    form("Histórico de alterações", [], () => {}, { top, ok: "Fechar" });
+    $("#dlg").querySelectorAll("[data-desf]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          $("#ov").classList.remove("on");
+          desfazerAte(+b.dataset.desf);
+        }),
+    );
+    if (!FB) return;
+    try {
+      const L = await Nuvem.listarLog(60);
+      const el = $("#logL");
+      if (!el) return;
+      el.innerHTML = L.length
+        ? L.map(
+            (x) =>
+              `<details class="hl-i log"><summary><span><b>${esc((x.msgs || []).join(" · ") || "Alteração")}</b><small>${esc(quando(x.t))} · ${esc((x.quem || "").split("@")[0])} · v${x.versao}</small></span></summary>${
+                (x.mud || []).length
+                  ? `<ul>${x.mud
+                      .map(
+                        (m) =>
+                          `<li><code>${esc(m.p)}</code> ${m.a == null ? "" : `<s>${esc(m.a)}</s> → `}${m.d == null ? "<i>removido</i>" : esc(m.d)}</li>`,
+                      )
+                      .join("")}</ul>`
+                  : '<p class="note">Sem detalhes.</p>'
+              }</details>`,
+          ).join("")
+        : '<p class="note">Ainda não há alterações registradas.</p>';
+    } catch (e) {
+      $("#logL") &&
+        ($("#logL").innerHTML = `<p class="note">Não consegui ler o histórico: ${esc((e && e.message) || "erro")}</p>`);
+    }
+  }
+  $("#bLog").onclick = abrirHistorico;
+  // segurar o botão Desfazer (ou clique direito) abre a lista
+  {
+    const b = $("#bUndo");
+    let t = 0;
+    b.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      abrirHistorico();
+    });
+    b.addEventListener("pointerdown", () => {
+      t = setTimeout(() => {
+        t = -1;
+        navigator.vibrate && navigator.vibrate(15);
+        abrirHistorico();
+      }, 550);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+      b.addEventListener(ev, () => t > 0 && clearTimeout(t)),
+    );
+    b.addEventListener(
+      "click",
+      (e) => {
+        if (t === -1) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          t = 0;
+        }
+      },
+      true,
+    );
+    b.title = "Desfazer (segure para ver o histórico)";
+  }
+
+  // virou o dia com o app aberto: atrasos, multa e mora se atualizam sozinhos
+  {
+    let dia = today();
+    setInterval(() => {
+      if (today() !== dia) {
+        dia = today();
+        S && render();
+      }
+    }, 60000);
+  }
+
+  /* ---------- notificações push ---------- */
+  function pushUi() {
+    const b = $("#bPush");
+    if (!b) return;
+    b.textContent =
+      FB && Nuvem.pushAtivo() ? "Notificações: ligadas" : "Ativar notificações";
+  }
+  $("#bPush").onclick = async () => {
+    const m = $("#pushMsg");
+    if (!FB) {
+      m.textContent = "As notificações funcionam com o login Google (Firebase).";
+      return;
+    }
+    if (Nuvem.pushAtivo()) {
+      await Nuvem.desativarPush();
+      m.textContent = "Notificações desligadas neste aparelho.";
+      pushUi();
+      return;
+    }
+    m.textContent = "Pedindo permissão…";
+    try {
+      await Nuvem.ativarPush();
+      m.textContent =
+        "Pronto! Às 7h você recebe aqui as parcelas AlenPay do dia e as atrasadas (o e-mail continua).";
+    } catch (e) {
+      m.textContent = (e && e.message) || "Não deu certo.";
+    }
+    pushUi();
+  };
+  pushUi();
+  if (!FB) ["#bSair", "#bPush"].forEach((x) => $(x) && ($(x).hidden = true));
 
   /* ---------- juros: um toque = recebi ---------- */
   $("#segJm").onclick = (e) => {
@@ -5909,7 +6696,7 @@
   /* ---------- restaurar backup ---------- */
   $("#bRest").onclick = async () => {
     if (!need()) return;
-    if (!REMOTE) {
+    if (!REMOTE && !FB) {
       toast("Restaurar funciona pelo app novo (GitHub).");
       return;
     }
@@ -6145,12 +6932,14 @@
       m.textContent = "Configure a conexão primeiro.";
       return;
     }
-    m.textContent = "Criando backup no Drive…";
+    m.textContent = "Criando backup…";
     try {
       const n = await api("backup");
       info.ultimoBackup = Date.now();
       render();
-      m.textContent = `Backup criado na pasta Financeiro PSA › Backups: ${n}`;
+      m.textContent = FB
+        ? `Backup criado na nuvem: ${n}`
+        : `Backup criado na pasta Financeiro PSA › Backups: ${n}`;
     } catch (e) {
       m.textContent =
         "Não foi possível fazer o backup: " + ((e && e.message) || "erro");
@@ -6174,6 +6963,7 @@
   }
   async function carregar() {
     const r = await api("carregar");
+    if (r.vazio) return migrar();
     ver = r.versao;
     info = r;
     if (r.pasta) {
@@ -6195,10 +6985,101 @@
     $("#bUndo").disabled = true;
     cache();
     render();
-    status("ok", "Sincronizado com o Drive");
+    status("ok", FB ? "Sincronizado" : "Sincronizado com o Drive");
     if (sd) queue();
   }
-  if (ONLINE) {
+  /* ---------- primeira vez no Firebase: traz os dados do Drive ---------- */
+  async function migrar() {
+    let base = null,
+      origem = "";
+    const tenta = async () => {
+      try {
+        const d = await apiDrive("carregar");
+        base = JSON.parse(d.data);
+        origem = "Google Drive";
+      } catch {}
+    };
+    if (temDrive) await tenta();
+    if (!base) {
+      status("err", "Nuvem vazia");
+      form(
+        "Trazer seus dados para o Firebase",
+        [
+          {
+            k: "key",
+            label: "Chave de acesso do Drive (a mesma de antes)",
+            type: "text",
+            value: CFG.key,
+          },
+        ],
+        async (o) => {
+          try {
+            if (o.key.trim()) localStorage.setItem("fpsa_api_key", o.key.trim());
+          } catch {}
+          await tenta();
+          if (!base) {
+            toast("Não consegui ler o Drive com essa chave.");
+            setTimeout(migrar, 600);
+            return;
+          }
+          await subir();
+        },
+        {
+          ok: "Importar do Drive",
+          info: "A nuvem nova ainda está vazia. Com a chave antiga eu copio tudo do arquivo financeiro-psa-db.json do Drive (o arquivo continua lá, intacto).",
+        },
+      );
+      return;
+    }
+    await subir();
+    async function subir() {
+      status("busy", "Copiando do " + origem + "…");
+      await Nuvem.salvar(JSON.stringify(norm(base)), 0, [
+        "Dados trazidos do " + origem + " para o Firebase",
+      ]);
+      toast("Pronto! Seus dados agora estão no Firebase.");
+      await carregar();
+    }
+  }
+
+  /* ---------- tela de login (Google) ---------- */
+  function pedirLogin(msg) {
+    document.documentElement.classList.add("precisa-login");
+    $("#login").hidden = false;
+    $("#loginMsg").textContent = msg || Nuvem.erro || "";
+    $("#bLogin").onclick = async () => {
+      $("#loginMsg").textContent = "Abrindo o Google…";
+      try {
+        const u = await Nuvem.entrar();
+        if (u) location.reload();
+      } catch (e) {
+        $("#loginMsg").textContent = (e && e.message) || "Não deu certo.";
+      }
+    };
+  }
+  if ($("#bSair"))
+    $("#bSair").onclick = () =>
+      form("Sair da conta", [], async () => {
+        await Nuvem.sair();
+        try {
+          localStorage.removeItem("financeiro_psa_cache");
+        } catch {}
+        location.reload();
+      }, {
+        ok: "Sair",
+        info: "Este aparelho vai pedir o login Google de novo. Seus dados continuam na nuvem.",
+      });
+
+  if (FB)
+    Nuvem.pronto.then((u) => {
+      if (!u) return pedirLogin();
+      $("#cfgConta") &&
+        ($("#cfgConta").textContent =
+          "Conectado como " + Nuvem.email + " · bloqueia após 20 min sem uso");
+      iniciar();
+    });
+  else if (ONLINE) iniciar();
+  function iniciar() {
     try {
       const c = localStorage.getItem("financeiro_psa_cache");
       if (c) {
@@ -6209,18 +7090,23 @@
     } catch {}
     carregar().catch((e) => {
       const m = (e && e.message) || "";
-      if (/chave/i.test(m)) {
+      if (FB && /permission|permiss/i.test(m)) {
+        Nuvem.sair();
+        pedirLogin("Esta conta Google não tem acesso ao AlenBank. Entre com a conta do Patrick.");
+        return;
+      }
+      if (!FB && /chave/i.test(m)) {
         status("err", "Chave inválida");
         conectar();
         return;
       }
       status(
         "err",
-        S ? "Offline — mostrando a última cópia" : "Não carregou do Drive",
+        S ? "Offline — mostrando a última cópia" : "Não carregou da " + ONDE,
       );
       if (!S)
         $("#hSub").textContent =
-          "Erro ao ler o Drive: " +
+          `Erro ao ler ${FB ? "a nuvem" : "o Drive"}: ` +
           m +
           ". Verifique a internet e abra de novo.";
     });
@@ -6233,20 +7119,27 @@
         queue();
         return;
       }
+      if (FB) return; // no Firebase o aviso chega na hora (escutar)
       try {
         const v = await api("versao");
         if (v !== ver && !saving && !timer) await carregar();
       } catch {}
     }, 30000);
+    // outro aparelho salvou: recarrega na hora
+    if (FB)
+      Nuvem.escutar((v) => {
+        if (v !== ver && !saving && !timer) carregar().catch(() => {});
+      });
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && !saving && !timer)
+      if (!FB && !document.hidden && !saving && !timer)
         api("versao")
           .then((v) => {
             if (v !== ver) carregar();
           })
           .catch(() => {});
     });
-  } else {
+  }
+  if (!ONLINE) {
     try {
       const c = localStorage.getItem("financeiro_psa_cache");
       if (c) {
