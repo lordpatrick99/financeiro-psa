@@ -2,8 +2,9 @@
  * AlenBank · Avisos das 7h (Google Apps Script)
  *
  * Lê os dados do Firebase (Firestore) e, todo dia às 7h (horário de Fortaleza):
- *   1. manda o e-mail com as parcelas AlenPay que vencem hoje e as atrasadas (com multa e mora do dia);
- *   2. manda a mesma notificação push para os aparelhos com notificação ligada;
+ *   1. manda o resumo do dia por e-mail e push: o que vence hoje (juros, Negócios, AlenPay),
+ *      o que está atrasado (AlenPay com multa e mora do dia) e quanto ainda pode gastar no cartão;
+ *   2. as contas são as mesmas do app (lê o js/calculos.js publicado);
  *   3. guarda um backup em JSON no Drive (pasta "Financeiro PSA/Backups Firebase", mantém 60).
  *
  * Instalação (uma vez):
@@ -139,54 +140,129 @@ function cobrancas(S, em) {
   return { hoje: hojeL, atrasadas: atrL, amanha: amanhaL };
 }
 
-/* ---------------- e-mail ---------------- */
-function emailHtml_(c) {
-  const lin = function (x, extra) {
-    return (
-      '<tr><td style="padding:8px 10px;border-bottom:1px solid #eee"><b>' + x.nome + "</b><br><small style=\"color:#666\">" + x.num + " · parcela " + x.n + " · vence " + fdate_(x.venc) + (x.tel ? " · " + x.tel : "") + "</small></td>" +
-      '<td style="padding:8px 10px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap">' + extra + "</td></tr>"
-    );
+/* ---------------- resumo do dia (mesmas contas do app: js/calculos.js publicado) ---------------- */
+let FC_ = null;
+function fc_() {
+  if (FC_) return FC_;
+  const code = UrlFetchApp.fetch("https://lordpatrick99.github.io/financeiro-psa/js/calculos.js").getContentText();
+  const g = {};
+  new Function("window", "module", code)(g, undefined);
+  FC_ = g.FC;
+  return FC_;
+}
+const MESES_ = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const soma_ = (a, f) => (a || []).reduce(function (t, x) { return t + (+f(x) || 0); }, 0);
+// quadro do mês do cartão (herda Máximo e contas do mês anterior, como o app)
+function quadro_(C, k, FC) {
+  const M = (C && C.meses) || {};
+  if (M[k]) return M[k];
+  for (let i = 1; i <= 24; i++) {
+    const p = M[FC.addM(k, -i)];
+    if (p && (p.max || p.contas)) return { total: 0, ded: [], max: p.max || 0, contas: p.contas || [] };
+  }
+  return { total: 0, ded: [], max: 0, contas: [] };
+}
+function limite_(S, em, FC) {
+  const C = S.cartao;
+  if (!C) return null;
+  const k = C.mbBase || em.slice(0, 7),
+    m = quadro_(C, k, FC),
+    max = +m.max || 0;
+  if (!max) return null;
+  const ded = soma_(m.ded, function (d) { return d.v; });
+  const pat = m.patrick != null && !(m.ded && m.ded.length) && !m.edit ? +m.patrick : (+m.total || 0) - ded;
+  const contas = soma_(m.contas, function (c) { return c.v; });
+  const usado = pat + contas,
+    resta = max - usado;
+  return { mes: MESES_[+k.slice(5) - 1], max: max, pat: pat, contas: contas, usado: usado, resta: resta, pct: Math.round((resta / max) * 100) };
+}
+// juros de empréstimo e lançamentos de Negócios: o que vence hoje e o que está atrasado
+function agenda_(S, em, FC) {
+  const cfg = FC.cfgDe(S),
+    cur = em.slice(0, 7),
+    hoje = [],
+    atr = [];
+  const ocorr = function (k) {
+    const y = +k.slice(0, 4), m = +k.slice(5) - 1, o = [];
+    (S.lanc || []).forEach(function (l) {
+      const x = FC.lancOcc(l, y, m);
+      if (x) o.push({ desc: x.desc, valor: +x.valor || 0, date: x.date, pago: x.pago, tipo: x.tipo === "r" ? "receber" : "pagar" });
+    });
+    (S.emprestimos || []).forEach(function (e) {
+      if (e.encerrado) return;
+      const ev = FC.dueOn(e, y, m, S, em);
+      if (ev) o.push({ desc: "Juros · " + e.quem, valor: +ev.valor || 0, date: ev.date, pago: ev.pago, tipo: "receber" });
+    });
+    return o;
   };
-  let h = '<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:auto;color:#0a0a0a">';
-  h += '<h2 style="margin:0 0 4px">AlenBank · cobranças de hoje</h2><p style="color:#666;margin:0 0 16px">' + fdate_(hoje_()) + "</p>";
-  if (c.hoje.length) {
-    h += '<h3 style="margin:16px 0 6px">Vencem hoje (dia de cobrar)</h3><table style="width:100%;border-collapse:collapse">';
-    c.hoje.forEach(function (x) {
-      h += lin(x, "<b>" + brl_(x.valor) + "</b>");
+  ocorr(cur).forEach(function (x) { if (!x.pago && x.date === em) hoje.push(x); });
+  for (let k = cfg.atrasosDesde, i = 0; i < 240 && k <= cur; i++, k = FC.addM(k, 1))
+    ocorr(k).forEach(function (x) {
+      if (!x.pago && x.date < em && x.date >= cfg.atrasosDesde + "-01") atr.push(Object.assign(x, { dias: dias_(x.date, em) }));
     });
+  return { hoje: hoje, atrasados: atr };
+}
+function resumoDia(S, em) {
+  em = em || hoje_();
+  const FC = fc_();
+  const ap = cobrancas(S, em),
+    ag = agenda_(S, em, FC);
+  const hoje = ag.hoje.concat(ap.hoje.map(function (x) { return { desc: "AlenPay · " + x.nome + " " + x.n, valor: x.valor, date: x.venc, tipo: "receber", tel: x.tel }; }));
+  const atr = ag.atrasados.concat(ap.atrasadas.map(function (x) { return { desc: "AlenPay · " + x.nome + " " + x.n, valor: x.total, date: x.venc, dias: x.dias, tipo: "receber", enc: x.enc, tel: x.tel }; }));
+  atr.sort(function (a, b) { return b.dias - a.dias; });
+  return { em: em, hoje: hoje, atrasados: atr, limite: limite_(S, em, FC) };
+}
+
+/* ---------------- textos (push curto, e-mail completo) ---------------- */
+function textoPush_(r) {
+  const L = r.limite,
+    tH = soma_(r.hoje, function (x) { return x.valor; }),
+    tA = soma_(r.atrasados, function (x) { return x.valor; });
+  const titulo = r.atrasados.length
+    ? "AlenBank · " + brl_(tA) + " em atraso"
+    : r.hoje.length
+      ? "AlenBank · vence hoje " + brl_(tH)
+      : L
+        ? "AlenBank · pode gastar " + L.pct + "%"
+        : "AlenBank · tudo em dia";
+  const linhas = [];
+  if (r.hoje.length) linhas.push("Hoje: " + r.hoje.map(function (x) { return x.desc.replace(/^Juros · /, "") + " " + brl_(x.valor); }).slice(0, 3).join(", "));
+  if (r.atrasados.length) linhas.push("Atrasado: " + r.atrasados.length + " (" + brl_(tA) + ")");
+  if (!r.hoje.length && !r.atrasados.length) linhas.push("Nada vencendo hoje e nada atrasado.");
+  if (L) linhas.push("Cartão " + L.mes + ": pode gastar " + brl_(L.resta) + " · " + L.pct + "% (usado " + brl_(L.usado) + " de " + brl_(L.max) + ")");
+  return { titulo: titulo, corpo: linhas.join("\n") };
+}
+function emailHtml_(r) {
+  const L = r.limite;
+  const lin = function (x, extra) {
+    return '<tr><td style="padding:8px 10px;border-bottom:1px solid #eee"><b>' + x.desc + '</b><br><small style="color:#666">' + (x.tipo === "pagar" ? "pagar" : "receber") + " · " + fdate_(x.date) + (x.tel ? " · " + x.tel : "") + "</small></td>" +
+      '<td style="padding:8px 10px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap">' + extra + "</td></tr>";
+  };
+  let h = '<div style="font-family:Inter,Arial,sans-serif;max-width:560px;color:#0a0a0a">';
+  if (!r.hoje.length && !r.atrasados.length) h += '<p style="color:#444">Nenhum juro ou parcela vencendo hoje e nada atrasado.</p>';
+  if (r.hoje.length) {
+    h += '<h3 style="margin:16px 0 6px">Vence hoje</h3><table style="width:100%;border-collapse:collapse">';
+    r.hoje.forEach(function (x) { h += lin(x, "<b>" + brl_(x.valor) + "</b>"); });
     h += "</table>";
   }
-  if (c.atrasadas.length) {
-    const t = c.atrasadas.reduce(function (s, x) { return s + x.total; }, 0);
-    h += '<h3 style="margin:18px 0 6px;color:#b42318">Atrasadas · ' + brl_(t) + " com multa e mora</h3><table style=\"width:100%;border-collapse:collapse\">";
-    c.atrasadas.forEach(function (x) {
-      h += lin(x, '<b style="color:#b42318">' + brl_(x.total) + "</b><br><small style=\"color:#666\">" + x.dias + " dia" + (x.dias > 1 ? "s" : "") + " · " + brl_(x.valor) + " + " + brl_(x.enc) + "</small>");
-    });
+  if (r.atrasados.length) {
+    h += '<h3 style="margin:18px 0 6px;color:#b42318">Atrasado · ' + brl_(soma_(r.atrasados, function (x) { return x.valor; })) + "</h3><table style=\"width:100%;border-collapse:collapse\">";
+    r.atrasados.forEach(function (x) { h += lin(x, '<b style="color:#b42318">' + brl_(x.valor) + '</b><br><small style="color:#666">' + x.dias + " dia" + (x.dias > 1 ? "s" : "") + (x.enc ? " · c/ " + brl_(x.enc) + " de multa e mora" : "") + "</small>"); });
     h += "</table>";
   }
-  if (c.amanha.length) {
-    h += '<h3 style="margin:18px 0 6px">Vencem amanhã</h3><table style="width:100%;border-collapse:collapse">';
-    c.amanha.forEach(function (x) {
-      h += lin(x, brl_(x.valor));
-    });
-    h += "</table>";
+  if (L) {
+    const cor = L.pct < 10 ? "#b42318" : L.pct < 30 ? "#b45309" : "#0a7a3d",
+      uso = Math.max(0, Math.min(100, 100 - L.pct));
+    h += '<h3 style="margin:20px 0 4px">Limite de gastos (fatura de ' + L.mes + ")</h3>";
+    h += '<p style="margin:0 0 8px;font-size:22px;font-weight:600;color:' + cor + '">' + (L.resta >= 0 ? "Ainda pode gastar " + brl_(L.resta) : "Passou " + brl_(-L.resta) + " do máximo") + " · " + L.pct + "%</p>";
+    h += '<div style="height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden"><div style="height:10px;width:' + uso + "%;background:" + cor + '"></div></div>';
+    h += '<p style="color:#555;font-size:13px;margin:6px 0 0">Usado ' + brl_(L.usado) + " de " + brl_(L.max) + " (Patrick " + brl_(L.pat) + " + contas " + brl_(L.contas) + ")</p>";
   }
-  h += '<p style="margin-top:22px"><a href="https://lordpatrick99.github.io/financeiro-psa/#alenpay" style="background:#0a0a0a;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none">Abrir o AlenPay</a></p></div>';
+  h += '<p style="margin-top:22px"><a href="https://lordpatrick99.github.io/financeiro-psa/">Abrir o app</a></p></div>';
   return h;
 }
 
 /* ---------------- push (Firebase Cloud Messaging) ---------------- */
-function textoPush_(c) {
-  const partes = [];
-  if (c.hoje.length) partes.push(c.hoje.length + " vence" + (c.hoje.length > 1 ? "m" : "") + " hoje (" + brl_(c.hoje.reduce(function (s, x) { return s + x.valor; }, 0)) + ")");
-  if (c.atrasadas.length) partes.push(c.atrasadas.length + " atrasada" + (c.atrasadas.length > 1 ? "s" : "") + " (" + brl_(c.atrasadas.reduce(function (s, x) { return s + x.total; }, 0)) + " c/ encargos)");
-  const nomes = c.hoje.concat(c.atrasadas).map(function (x) { return x.nome.split(" ")[0]; });
-  const uniq = nomes.filter(function (n, i) { return nomes.indexOf(n) === i; }).slice(0, 4);
-  return {
-    titulo: c.atrasadas.length ? "AlenPay · cobranças em atraso" : "AlenPay · dia de cobrar",
-    corpo: partes.join(" · ") + (uniq.length ? " — " + uniq.join(", ") : ""),
-  };
-}
 function enviarPush(titulo, corpo, url) {
   const toks = tokens_();
   let ok = 0;
@@ -197,7 +273,7 @@ function enviarPush(titulo, corpo, url) {
       body: {
         message: {
           token: t,
-          data: { titulo: titulo, corpo: corpo, url: url || "./#alenpay", tag: "alenpay-" + hoje_() },
+          data: { titulo: titulo, corpo: corpo, url: url || "./", tag: "resumo-" + hoje_() },
           webpush: { headers: { Urgency: "high", TTL: "86400" } },
         },
       },
@@ -233,27 +309,24 @@ function backupDrive(S) {
   return nome;
 }
 
-/* ---------------- o que roda às 7h ---------------- */
+/* ---------------- o que roda às 7h: resumo todo dia (push + e-mail) ---------------- */
+function enviarResumo_(S, em, prefixo) {
+  const r = resumoDia(S, em),
+    t = textoPush_(r);
+  const para = P.getProperty("EMAIL_PARA") || Session.getEffectiveUser().getEmail();
+  const assunto = (prefixo || "") + t.titulo.replace(/^AlenBank · /, "AlenBank: ");
+  MailApp.sendEmail({ to: para, subject: assunto, htmlBody: emailHtml_(r), name: "AlenBank" });
+  const p = enviarPush((prefixo || "") + t.titulo, t.corpo, r.atrasados.length || r.hoje.length ? "./#alenpay" : "./#cartao");
+  return "e-mail enviado · push " + p + " · " + t.titulo + " | " + t.corpo.replace(/\n/g, " | ");
+}
 function avisoDiario() {
-  if (!PROJ()) P.setProperty("FIREBASE_PROJECT", "alenbank-3b4b3");
   const S = lerDados();
   try {
     backupDrive(S);
   } catch (e) {
     console.warn("backup", e);
   }
-  const c = cobrancas(S);
-  if (!c.hoje.length && !c.atrasadas.length) return "nada para cobrar hoje";
-  const para = P.getProperty("EMAIL_PARA") || Session.getEffectiveUser().getEmail();
-  const assunto =
-    "AlenPay · " +
-    (c.hoje.length ? c.hoje.length + " vence" + (c.hoje.length > 1 ? "m" : "") + " hoje" : "") +
-    (c.hoje.length && c.atrasadas.length ? " · " : "") +
-    (c.atrasadas.length ? c.atrasadas.length + " atrasada" + (c.atrasadas.length > 1 ? "s" : "") : "");
-  MailApp.sendEmail({ to: para, subject: assunto, htmlBody: emailHtml_(c), name: "AlenBank" });
-  const t = textoPush_(c);
-  const r = enviarPush(t.titulo, t.corpo, "./#alenpay");
-  return "e-mail enviado · push " + r;
+  return enviarResumo_(S, hoje_(), "");
 }
 
 /* ---------------- instalação e testes ---------------- */
@@ -272,8 +345,14 @@ function instalar() {
   console.log(msg);
   return msg;
 }
+// manda agora o resumo de hoje (push + e-mail), marcado como teste
 function testarAgora() {
-  console.log(avisoDiario());
+  console.log(enviarResumo_(lerDados(), hoje_(), "[Teste] "));
+}
+// manda agora o resumo que vai chegar amanhã às 7h (com os dados reais)
+function simularAmanha() {
+  const am = Utilities.formatDate(new Date(Date.now() + 864e5), TZ, "yyyy-MM-dd");
+  console.log(enviarResumo_(lerDados(), am, "[Simulação amanhã] "));
 }
 function testarPush() {
   console.log(enviarPush("AlenBank", "Notificações funcionando neste aparelho ✓", "./"));
