@@ -617,7 +617,7 @@
       ? `<div class="ap-cl">${L.map((c) => {
           const ks = A.contratos.filter((k) => k.cli === c.id),
             ab = ks.filter((k) => !quitado(k)),
-            dev = ab.reduce((t, k) => t + aReceber(k), 0),
+            dev = ab.reduce((t, k) => t + aReceber(k) + encK(k), 0),
             atr = ab.some((k) => atrasadas(k).length);
           return `<button type="button" class="c" data-cli="${c.id}"><span class="av" style="background:${corN(c.nome)}">${esc(ini(c.nome))}</span><b>${esc(c.nome)}</b><small>${ks.length ? `${ks.length} contrato${ks.length > 1 ? "s" : ""}${dev ? " · deve " + brl(dev) : " · em dia"}${atr ? ' · <span class="negt">atrasado</span>' : ""}` : esc(c.tel || c.cpf || "sem contratos")}</small></button>`;
         }).join("")}</div>`
@@ -634,6 +634,8 @@
     if (!d) return 0;
     return p.valor * ((+k.multa || 0) / 100) + p.valor * ((+k.mora || 0) / 100) * (d / 30);
   };
+  // multa + mora de hoje de todas as parcelas atrasadas do contrato (atualiza sozinho a cada dia)
+  const encK = (k, em = today()) => r2(atrasadas(k).reduce((t, p) => t + encargos(k, p, em), 0));
   // parte da parcela que é amortização (o resto é juros)
   const princ = (p) => Math.max(0, (+p.valor || 0) - (+p.juros || 0));
   const saldoDev = (k) => k.parcelas.filter((p) => !p.pago).reduce((t, p) => t + princ(p), 0);
@@ -838,14 +840,16 @@
       receber = ab.reduce((t, k) => t + aReceber(k), 0),
       recebido = A.contratos.reduce((t, k) => t + recebidoK(k) + amortK(k), 0),
       jurosAb = ab.reduce((t, k) => t + k.parcelas.filter((p) => !p.pago).reduce((s, p) => s + (p.juros || 0), 0), 0),
-      atrV = ab.reduce((t, k) => t + atrasadas(k).reduce((s, p) => s + p.valor, 0), 0),
+      atrP = ab.reduce((t, k) => t + atrasadas(k).reduce((s, p) => s + p.valor, 0), 0),
+      encT = ab.reduce((t, k) => t + encK(k), 0),
+      atrV = atrP + encT,
       nAtr = ab.filter((k) => atrasadas(k).length).length;
     inp("apCtrSub").textContent = `${A.contratos.length} contrato${A.contratos.length > 1 ? "s" : ""} · ${ab.length} em aberto · toque num contrato para vê-lo no topo`;
     inp("apCtrKpi").innerHTML =
       `<div><span>Saldo devedor</span><b>${brl(emprestado)}</b><small>${ab.length} contrato${ab.length === 1 ? "" : "s"} em aberto</small></div>` +
-      `<div><span>A receber</span><b>${brl(receber)}</b><small>${brl(jurosAb)} de juros</small></div>` +
+      `<div><span>A receber</span><b>${brl(receber + encT)}</b><small>${brl(jurosAb)} de juros${encT ? " + " + brl(encT) + " de multa e mora" : ""}</small></div>` +
       `<div><span>Já recebido</span><b>${brl(recebido)}</b><small>parcelas e amortizações</small></div>` +
-      `<div class="${atrV ? "warn" : ""}"><span>Em atraso</span><b class="${atrV ? "negt" : ""}">${brl(atrV)}</b><small>${nAtr ? nAtr + " contrato" + (nAtr > 1 ? "s" : "") : "tudo em dia"}</small></div>`;
+      `<div class="${atrV ? "warn" : ""}"><span>Em atraso</span><b class="${atrV ? "negt" : ""}">${brl(atrV)}</b><small>${nAtr ? `${brl(atrP)} + ${brl(encT)} de encargos · ${nAtr} contrato${nAtr > 1 ? "s" : ""}` : "tudo em dia"}</small></div>`;
     const L = A.contratos.filter((k) =>
       ctFiltro === "all" ? true : ctFiltro === "q" ? quitado(k) : ctFiltro === "atr" ? atrasadas(k).length : !quitado(k),
     );
@@ -880,7 +884,7 @@
     const st = q
       ? `<span class="ap-st q">Quitado</span>`
       : atr.length
-        ? `<span class="ap-st atr">${atr.length} atrasada${atr.length > 1 ? "s" : ""}</span>`
+        ? `<span class="ap-st atr">${atr.length} atrasada${atr.length > 1 ? "s" : ""} · +${brl(encK(k))}</span>`
         : `<span class="ap-st">Em dia</span>`;
     const tipo = k.tipo === "cart" ? "Cartão" : k.sis === "sac" ? "Empréstimo SAC" : "Empréstimo Price";
     const linhas = k.parcelas

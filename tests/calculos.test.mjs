@@ -158,3 +158,45 @@ test("AlenPay conservador: sua parte = capital não recuperado − o que falta r
   S.alenpay.contratos[0].fluxo = "juros"; // outros modos não entram no Emprestado
   assert.equal(FC.alenpayMeu(S).v, 0);
 });
+
+/* ---------- fatura do cartão ---------- */
+test("fatura em PDF: lê duas colunas, parcela, ignora pagamento e deixa pessoa em branco", () => {
+  const L = [
+    "@ PATRICK S ALENCAR - 4321 XXXX XXXX 1234",
+    "15/12 IFOOD *IFOOD 45,90 01/12 NETFLIX.COM 39,90",
+    "02/10 MAGAZINE LUIZA 03/10 199,90",
+    "20/12 PAGAMENTO DE FATURA -1.234,56",
+  ];
+  const lin = FC.faturaTexto(L, "2027-01");
+  assert.equal(lin.length, 3);
+  const p = FC.prepararFatura(lin, [{ id: "a", desc: "MAGAZINE LUIZA", valor: 199.9, pn: 10, pa: 3 }], FC.REGRAS_PADRAO, []);
+  assert.deepEqual(p.map((x) => x.data), ["2026-10-02", "2026-12-01", "2026-12-15"]); // em ordem de data
+  const mg = p.find((x) => x.desc === "MAGAZINE LUIZA");
+  assert.equal(mg.pa, 3);
+  assert.equal(mg.pn, 10);
+  assert.equal(mg.dup, true); // já estava lançada
+  assert.ok(p.every((x) => x.pessoa === ""));
+  assert.equal(p.find((x) => /IFOOD/.test(x.desc)).cat, "Alimentação");
+});
+
+test("fatura em CSV/Excel: acha colunas e lê parcela", () => {
+  const rows = FC.csvLer("Extrato\nData;Descrição;Valor (R$)\n16/12/2026;LOJA X PARC 01/03;300,00\n17/12/2026;UBER *TRIP;-23,10\n");
+  const r = FC.faturaTabela(rows, "2027-01");
+  assert.equal(r.length, 2);
+  assert.deepEqual([r[0].desc, r[0].pa, r[0].pn, r[0].valor], ["LOJA X", 1, 3, 300]);
+  assert.equal(r[1].valor, -23.1);
+});
+
+test("resumo do topo: próximo vencimento junta empréstimo e AlenPay", () => {
+  const R = FC.resumoTopo(
+    base({
+      cfg: { jurosDesde: "2026-01" },
+      emprestimos: [emp({ quem: "Ana", valor: 10000, data: "2026-10-20" })],
+      alenpay: { clientes: [{ id: "c", nome: "Bia" }], contratos: [{ cli: "c", parcelas: [{ venc: "2026-12-25", valor: 500, juros: 80 }] }] },
+    }),
+    "2026-12-18",
+  );
+  assert.equal(R.proximo.date, "2026-12-20");
+  assert.equal(R.proximo.quem, "Ana");
+  assert.equal(R.jurosMes, 380);
+});

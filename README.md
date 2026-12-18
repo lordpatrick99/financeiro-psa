@@ -1,7 +1,8 @@
 # AlenBank · Digital Bank
 
 App (PWA) de finanças de Patrick Alencar, antes chamado **Financeiro PSA**. Abre no navegador e instala no celular como app.
-Os dados ficam num único arquivo no Google Drive, lido e salvo por uma API do Apps Script.
+Os dados ficam no **Firebase** (Firestore), com login Google, sincronização na hora entre aparelhos,
+log de auditoria e backup diário. O arquivo antigo do Drive continua lá, intacto, e é importado sozinho no primeiro login.
 
 Endereço: https://lordpatrick99.github.io/financeiro-psa/
 
@@ -28,27 +29,46 @@ Ordem da tela, de cima para baixo:
 
 O e-mail diário das 7h (Apps Script) avisa as parcelas AlenPay que vencem no dia (dia de cobrar) e as atrasadas.
 
+## Segurança e conforto
+- **Login Google** uma vez em cada aparelho; só a conta do Patrick entra (regras em `firestore.rules`).
+- **Face ID / digital** (WebAuthn) ao abrir e depois de **20 minutos sem uso**. A senha de 4 números continua como alternativa.
+- **Olho 👁** no topo: esconde todos os valores (fica lembrado no aparelho).
+- **Histórico de alterações**: ⋯ › Histórico (ou segure o Desfazer). Desfaz várias ações de uma vez e mostra quem mudou o quê, com antes → depois.
+- **Notificações push** às 7h (Configurações › Ativar notificações; no iPhone, com o app instalado na Tela de Início). O e-mail continua.
+
+## Cartão: importar fatura
+Botão **Importar fatura** (ao lado do PDF resumo). Lê PDF, CSV ou Excel do Santander, põe em ordem de data com a parcela certa,
+reconhece o que já foi lançado e sugere a **categoria** por regras (ex.: `ifood|rappi → Alimentação`, editáveis). A **pessoa fica em branco**.
+
 ## Arquivos
 
 | Arquivo | Conteúdo |
 | --- | --- |
 | `index.html` | estrutura das telas |
-| `css/estilos.css` | todos os estilos num arquivo só, em seções na ordem: base e logo · cor de destaque, ícones, menu ⋯, botão + · superfícies, tipografia, Configurações, indicadores · aba AlenPay |
-| `js/icones.js` | ícones SVG |
-| `js/calculos.js` | **cálculos puros** (Disponível, patrimônio, juros, parcelas, atrasos, indicadores, CSV), sem tela e sem rede |
-| `js/app.js` | dados, telas, formulários, salvamento no Drive e PDFs |
+| `css/estilos.css` | todos os estilos; começa pelo bloco **Design system** (todos os tokens `:root` num lugar só) |
+| `js/calculos.js` | **cálculos puros** (Disponível, patrimônio, juros, parcelas, atrasos, indicadores, CSV, leitura de fatura, resumo do topo), sem tela e sem rede |
+| `src/app/*.js` | o app em módulos: base, painel (cálculos, gráficos, render), dados/nuvem, formulários, negócios, cartão, importar fatura, PDF, segurança, ferramentas, iniciar |
+| `js/app.js` | **gerado** por `node tools/montar.mjs` juntando `src/app/` (não edite direto; a publicação confere) |
+| `js/nuvem.js` | Firebase: login Google, Firestore em seções, log de auditoria, backups, push |
+| `js/firebase-config.js` | configuração pública do projeto Firebase |
 | `js/alenpay.js` | aba AlenPay (usa a ponte `window.FPSA` do `app.js`) |
-| `js/ui.js` | sub-abas, seções recolhíveis e "Como funciona" |
-| `js/mx.js` | movimento (troca de abas, indicador deslizante) |
-| `js/moderno.js` | menu ⋯ e botão + |
-| `js/premium.js` | gaveta de Configurações e abas pelo teclado |
+| `js/interface.js` | interface: sub-abas, sanfonas, movimento, menu ⋯, botão +, Configurações, olho, vibração, skeleton |
+| `js/icones.js` | ícones SVG |
+| `js/vendor/` | Firebase, pdf.js e SheetJS servidos pelo próprio site (funciona offline) |
+| `apps-script/` | script das 7h: e-mail + push das parcelas AlenPay e backup JSON no Drive, lendo do Firebase |
+| `firestore.rules` | quem pode ler e gravar (só o dono; o log de auditoria não pode ser editado) |
 | `fonts/` | Inter e Outfit (OFL), servidas pelo próprio site |
-| `icon-*.png`, `apple-touch-icon.png` | ícones do app (monograma AB) |
-| `sw.js` | abre o app na hora e sem internet; avisa quando há versão nova |
-| `tests/calculos.test.mjs` | testes dos cálculos de dinheiro |
-| `tests/tela.test.mjs` | abre o app num navegador, passa pelas 4 abas, fecha um contrato AlenPay e falha se aparecer erro |
+| `icon-*.png`, `apple-touch-icon.png`, `splash/` | ícones e telas de abertura do iPhone |
+| `sw.js` | abre o app na hora e sem internet; avisa quando há versão nova; recebe as notificações push |
+| `tests/` | testes dos cálculos e da tela |
 
-## Dados (Google Drive)
+## Dados (Firebase)
+- `alenbank/meta`: versão, quem salvou por último e a lista de pedaços de cada seção (`alenpay`, `cartao`, `serie`, `historico`, `lanc`, `base`). Só a seção que mudou é gravada.
+- `alenbank/meta/log`: uma entrada por salvamento, com as ações e as diferenças (caminho, antes, depois).
+- `alenbank/meta/backups`: um backup por dia (guarda 45). O Apps Script também guarda um JSON por dia no Drive (**Financeiro PSA › Backups Firebase**, 60 dias).
+- Para testar sem nuvem: abra com `?local` (usa só a cópia do aparelho).
+
+## Dados antigos (Google Drive)
 - Arquivo: `financeiro-psa-db.json`, na pasta **Financeiro PSA** do Drive (o nome da pasta e do arquivo continua o antigo para não quebrar a API).
 - Backup automático no primeiro salvamento de cada dia, em **Financeiro PSA › Backups**.
 - O AlenPay guarda tudo em `alenpay` dentro do mesmo arquivo: `clientes`, `contratos` (com as parcelas, pagamentos, `amort` e `fluxo`), `repor` (reposição e seus movimentos) e `cfg.credor`.
@@ -56,6 +76,7 @@ O e-mail diário das 7h (Apps Script) avisa as parcelas AlenPay que vencem no di
 
 ## Testes
 ```
+node tools/montar.mjs            # depois de editar src/app/
 node --test tests/calculos.test.mjs
 npm install --no-save playwright@1 && npx playwright install chromium
 node --test tests/tela.test.mjs

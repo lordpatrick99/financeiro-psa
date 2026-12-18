@@ -8,6 +8,271 @@
   const r2 = (v) => Math.round(v * 100) / 100;
   const sum = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
 
+
+  /* ---------- fatura do cartão: ler PDF / CSV / Excel e categorizar ---------- */
+  // valor no formato brasileiro ("1.234,56", "-45,90", "45,90-", "R$ 10,00") ou número
+  const valorBR = (v) => {
+    if (typeof v === "number") return v;
+    let s = String(v ?? "").replace(/\s|R\$|US\$/g, "");
+    if (!s) return NaN;
+    let neg = /^-|-$|^\(.*\)$/.test(s);
+    s = s.replace(/[-()]/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    const n = parseFloat(s);
+    return isFinite(n) ? (neg ? -n : n) : NaN;
+  };
+  // data "dd/mm", "dd/mm/aa", "dd/mm/aaaa", "aaaa-mm-dd" ou número de série do Excel → aaaa-mm-dd
+  // ref (aaaa-mm) = mês da fatura: compras de meses "depois" dele são do ano anterior
+  const dataFat = (v, ref) => {
+    if (typeof v === "number" && v > 20000) {
+      const d = new Date(Math.round((v - 25569) * 86400000));
+      return d.toISOString().slice(0, 10);
+    }
+    const s = String(v ?? "").trim();
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[0];
+    m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+    if (!m) return "";
+    const ry = +String(ref).slice(0, 4),
+      rm = +String(ref).slice(5, 7);
+    let y = m[3] ? +m[3] : ry;
+    if (y < 100) y += 2000;
+    if (!m[3] && +m[2] > rm) y = ry - 1;
+    return y + "-" + pad(+m[2]) + "-" + pad(+m[1]);
+  };
+  // tira "02/10", "PARC 02/10", "PARCELA 2 DE 10" do fim da descrição
+  const PARC = /\s*(?:-\s*)?(?:PARC(?:ELA)?\.?\s*)?(\d{1,2})\s*(?:\/|DE)\s*(\d{1,2})\s*$/i;
+  const limpaFat = (desc) => {
+    let d = String(desc || "").replace(/\s+/g, " ").trim(),
+      pa = 1,
+      pn = 1;
+    const m = d.match(PARC);
+    if (m && +m[2] >= +m[1] && +m[2] > 1 && +m[2] <= 48) {
+      pa = +m[1];
+      pn = +m[2];
+      d = d.slice(0, m.index).trim();
+    }
+    // valor em dólar que sobrou no fim da descrição
+    d = d.replace(/\s+-?\d{1,3}(?:\.\d{3})*,\d{2}$/, "").trim();
+    return { desc: d, pa, pn };
+  };
+  const IGNORA =
+    /^(pagamento|pagto|pgto|saldo|total|limite|valor total|resumo|encargos|juros do rotativo|iof do rotativo|cr[eé]dito rotativo|vencimento|melhor data)/i;
+  // linhas de texto (do PDF) → lançamentos. Aceita duas colunas na mesma linha.
+  const RX_LIN =
+    /(\d{2}\/\d{2})\s+(.+?)\s+(-?\s?(?:R\$\s?)?\d{1,3}(?:\.\d{3})*,\d{2}-?)(?=\s+\d{2}\/\d{2}\s|\s*$)/g;
+  const RX_TIT = /^@?\s*([A-ZÀ-Ú][A-ZÀ-Ú .']{3,}?)\s*[-–]\s*(?:\d{4}|[X*]{4}|final\s*\d{4})/i;
+  function faturaTexto(linhas, ref) {
+    const out = [];
+    let tit = "";
+    for (const raw of linhas) {
+      const l = String(raw || "").replace(/\s+/g, " ").trim();
+      if (!l) continue;
+      const t = l.match(RX_TIT);
+      if (t && !/\d{2}\/\d{2}\s/.test(l.slice(0, 6))) {
+        tit = t[1].trim();
+        continue;
+      }
+      RX_LIN.lastIndex = 0;
+      let m;
+      while ((m = RX_LIN.exec(l))) {
+        const v = valorBR(m[3]);
+        if (!isFinite(v) || !v) continue;
+        const c = limpaFat(m[2]);
+        if (!c.desc || IGNORA.test(c.desc)) continue;
+        out.push({ data: dataFat(m[1], ref), ...c, valor: r2(v), tit });
+      }
+    }
+    return out;
+  }
+  // tabela (CSV/Excel) → lançamentos. Acha sozinho a linha de cabeçalho e as colunas.
+  function faturaTabela(rows, ref) {
+    const norm = (x) =>
+      String(x ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    let h = -1,
+      cD = -1,
+      cS = -1,
+      cV = -1,
+      cP = -1;
+    for (let i = 0; i < Math.min(rows.length, 40) && h < 0; i++) {
+      const r = (rows[i] || []).map(norm);
+      const d = r.findIndex((x) => /^data\b|^dt\b/.test(x)),
+        v = r.findIndex((x) => /valor.*(r\$|real|brl)|^valor$|^valor \(r\$\)|^r\$$/.test(x)),
+        v2 = r.findIndex((x) => /valor/.test(x));
+      if (d >= 0 && (v >= 0 || v2 >= 0)) {
+        h = i;
+        cD = d;
+        cV = v >= 0 ? v : v2;
+        cS = r.findIndex((x) => /descri|hist|estabelec|lancamento|estab|loja|compra/.test(x));
+        cP = r.findIndex((x) => /parcela/.test(x));
+        if (cS < 0) cS = r.findIndex((_, j) => j !== cD && j !== cV);
+      }
+    }
+    if (h < 0) return [];
+    const out = [];
+    for (const r of rows.slice(h + 1)) {
+      if (!r || !r.length) continue;
+      const data = dataFat(r[cD], ref),
+        v = valorBR(r[cV]);
+      if (!data || !isFinite(v) || !v) continue;
+      let c = limpaFat(r[cS]);
+      if (cP >= 0 && r[cP]) {
+        const m = String(r[cP]).match(/(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/i);
+        if (m && +m[2] >= +m[1]) c = { ...c, pa: +m[1], pn: +m[2] };
+      }
+      if (!c.desc || IGNORA.test(c.desc)) continue;
+      out.push({ data, ...c, valor: r2(v), tit: "" });
+    }
+    return out;
+  }
+  // CSV simples (separador ; ou , e aspas)
+  function csvLer(txt) {
+    const L = String(txt || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+    const sep = (L.slice(0, 10).join("").match(/;/g) || []).length >= (L.slice(0, 10).join("").match(/,/g) || []).length / 2 ? ";" : ",";
+    return L.map((l) => {
+      const r = [];
+      let cur = "",
+        q = false;
+      for (let i = 0; i < l.length; i++) {
+        const ch = l[i];
+        if (q) {
+          if (ch === '"' && l[i + 1] === '"') (cur += '"'), i++;
+          else if (ch === '"') q = false;
+          else cur += ch;
+        } else if (ch === '"') q = true;
+        else if (ch === sep) r.push(cur), (cur = "");
+        else cur += ch;
+      }
+      r.push(cur);
+      return r;
+    });
+  }
+  // chave para comparar descrições ("IFOOD *IFOOD 02/03" ≈ "Ifood *ifood")
+  const chaveFat = (s) =>
+    String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z]+/g, " ")
+      .trim();
+  // regras padrão de categoria (o Patrick edita na tela)
+  const REGRAS_PADRAO = [
+    ["ifood|rappi|ze delivery|restaurante|lanchonete|pizzaria|burger|mcdonald|bk |padaria", "Alimentação"],
+    ["mercado|supermerc|atacad|assai|carrefour|pao de acucar|hortifruti", "Mercado"],
+    ["uber|99 |99app|99pop|cabify|metro|onibus|estacion|sem parar|conectcar|veloe", "Transporte"],
+    ["posto|shell|ipiranga|petrobras|br mania|combust", "Combustível"],
+    ["netflix|spotify|disney|prime video|amazon prime|youtube|hbo|max |globoplay|deezer|apple.com|google one|icloud|chatgpt|openai|claude", "Assinaturas"],
+    ["farmac|drogasil|droga raia|raia|pague menos|panvel|drogaria|hospital|clinica|laborat|odonto", "Saúde"],
+    ["amazon|mercadolivre|mercado livre|shopee|magalu|magazine|americanas|aliexpress|shein|casas bahia", "Compras online"],
+    ["vivo|claro|tim |oi |net |internet|energia|enel|coelce|cagece|agua", "Contas da casa"],
+    ["anuidade|tarifa|iof|seguro cartao", "Tarifas"],
+    ["hotel|airbnb|booking|latam|gol |azul |decolar|passagem", "Viagem"],
+    ["academia|smartfit|smart fit|bluefit|selfit", "Academia"],
+    ["cinema|ingresso|sympla|eventim|bar |show", "Lazer"],
+  ].map(([t, cat]) => ({ t, cat }));
+  // primeira regra que bate (por trecho da descrição; "|" separa alternativas)
+  function regraDe(desc, regras) {
+    const k = " " + chaveFat(desc) + " ";
+    for (const r of regras || []) {
+      const alts = String(r.t || "")
+        .split("|")
+        .map((x) => chaveFat(x))
+        .filter(Boolean);
+      if (alts.some((a) => k.includes(" " + a) || k.includes(a + " ") || k.includes(a)))
+        return r;
+    }
+    return null;
+  }
+  // marca o que já existe no cartão (mesma loja, valor e parcela), sugere a categoria
+  // e devolve em ordem de data. A pessoa fica em branco.
+  function prepararFatura(lin, itensDoMes, regras, todos) {
+    const usados = new Set();
+    const hist = new Map();
+    for (const i of todos || []) {
+      const k = chaveFat(limpaFat(i.desc).desc);
+      if (k && i.cat) hist.set(k, { cat: i.cat });
+    }
+    return lin.map((x) => {
+      const k = chaveFat(x.desc);
+      const ex = (itensDoMes || []).find(
+        (i) =>
+          !usados.has(i.id) &&
+          Math.abs((+i.valor || 0) - x.valor) < 0.011 &&
+          (+i.pn || 1) === x.pn &&
+          (i.pAt ?? i.pa) === x.pa &&
+          (chaveFat(limpaFat(i.desc).desc) === k ||
+            chaveFat(limpaFat(i.desc).desc).startsWith(k.slice(0, 6)) ||
+            k.startsWith(chaveFat(limpaFat(i.desc).desc).slice(0, 6))),
+      );
+      if (ex) usados.add(ex.id);
+      const rg = regraDe(x.desc, regras),
+        h = hist.get(k);
+      return {
+        ...x,
+        dup: !!ex,
+        cred: x.valor < 0,
+        pessoa: "", // de quem é: o Patrick preenche depois
+        cat: (rg && rg.cat) || (h && h.cat) || "",
+        porRegra: !!rg,
+      };
+    })
+      .sort((a, b) => a.data.localeCompare(b.data) || a.desc.localeCompare(b.desc));
+  }
+
+
+  /* ---------- resumo do topo: emprestado, juros do mês, próximo vencimento, patrimônio ---------- */
+  function resumoTopo(S, hoje) {
+    hoje = hoje || new Date().toISOString().slice(0, 10);
+    const c = calc(S),
+      ym = hoje.slice(0, 7),
+      [y, m] = ym.split("-").map(Number);
+    const jm = jurosMes(S, ym, hoje);
+    // AlenPay: juros das parcelas do mês ainda não pagas e próxima parcela
+    const A = S.alenpay || {},
+      nomeCli = {};
+    (A.clientes || []).forEach((x) => (nomeCli[x.id] = x.nome));
+    let jAp = 0;
+    const prox = [];
+    (A.contratos || []).forEach((k) =>
+      (k.parcelas || []).forEach((p) => {
+        if (p.pago) return;
+        if (String(p.venc).slice(0, 7) === ym) jAp += +p.juros || 0;
+        if (p.venc >= hoje)
+          prox.push({ date: p.venc, quem: nomeCli[k.cli] || "AlenPay", valor: +p.valor || 0, tipo: "AlenPay" });
+      }),
+    );
+    // empréstimos: juros mensais deste mês e do próximo ainda não pagos
+    for (const [yy, mm] of [
+      [y, m - 1],
+      [m === 12 ? y + 1 : y, m % 12],
+    ])
+      (S.emprestimos || []).forEach((e) => {
+        if (e.encerrado) return;
+        const ev = dueOn(e, yy, mm, S, hoje);
+        if (ev && !ev.pago && ev.date >= hoje)
+          prox.push({ date: ev.date, quem: e.quem, valor: ev.valor, tipo: "Juros" });
+      });
+    prox.sort((a, b) => a.date.localeCompare(b.date) || b.valor - a.valor);
+    const p0 = prox[0] || null,
+      mesmoDia = p0 ? prox.filter((x) => x.date === p0.date) : [];
+    return {
+      emprestado: r2(c.empV),
+      jurosMes: r2(Math.max(0, jm.previsto - jm.recebido) + jAp),
+      jurosRecebidos: r2(jm.recebido),
+      proximo: p0 && {
+        date: p0.date,
+        quem: mesmoDia.map((x) => x.quem).filter((v, i, a) => a.indexOf(v) === i).join(", "),
+        valor: r2(mesmoDia.reduce((t, x) => t + x.valor, 0)),
+        n: mesmoDia.length,
+      },
+      patrimonio: r2(c.patrimonio),
+    };
+  }
+
   /* ---------- datas configuráveis (antes fixas no código) ---------- */
   // jurosDesde: primeiro mês em que os juros mensais passam a ser cobrados.
   // atrasosDesde: a partir de que mês o app procura lançamentos atrasados.
@@ -151,6 +416,7 @@
       outro = por("outro", (x) => +x.patrick),
       banco = S.aportado - pat - empV;
     return {
+      imovelTot,
       pat,
       jur: jurI,
       cdb,
@@ -378,6 +644,17 @@
     cdiDe,
     aporte12,
     previsao,
+    valorBR,
+    dataFat,
+    limpaFat,
+    faturaTexto,
+    faturaTabela,
+    csvLer,
+    chaveFat,
+    REGRAS_PADRAO,
+    regraDe,
+    prepararFatura,
+    resumoTopo,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = FC;
   else root.FC = FC;
