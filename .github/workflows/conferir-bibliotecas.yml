@@ -1,0 +1,37 @@
+name: Conferir bibliotecas
+# As bibliotecas em js/vendor/ estão congeladas no repositório — o que é bom,
+# porque o app não depende de CDN. O preço é que nenhum aviso de versão nova ou
+# de falha de segurança chega sozinho. Este job roda todo dia 1º e abre uma
+# issue quando alguma está atrasada.
+on:
+  schedule:
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: checar
+        run: node tools/bibliotecas.mjs >> "$GITHUB_STEP_SUMMARY"
+        continue-on-error: true
+      - name: Abrir issue se houver atraso
+        if: steps.checar.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const titulo = "Bibliotecas de js/vendor desatualizadas";
+            const abertas = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: "open",
+            });
+            if (abertas.data.some((i) => i.title === titulo)) return;
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo, title: titulo,
+              body: "O job mensal encontrou versões novas das bibliotecas em `js/vendor/`.\n\nO resumo do job tem a lista. Rode `node tools/bibliotecas.mjs` para ver localmente.",
+            });
