@@ -6808,3 +6808,66 @@ body[data-v="a"] .rsm {
 .gr-per {
   margin: 0 0 12px;
 }
+
+/* ===== Ajustes de celular: navegação de mês, barra de ações, folga do FAB ===== */
+@media (max-width: 700px) {
+  /* Mês: setas e título numa linha só. Antes "<" ficava sozinho e ">" caía na linha de baixo. */
+  .sh > .tools.mesnav {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 4px;
+  }
+  .sh > .tools.mesnav .mes-t,
+  .sh > .tools.mesnav .mes-s,
+  .sh > .tools.mesnav .mes-r {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 19px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sh > .tools.mesnav > button {
+    flex: 0 0 auto;
+  }
+
+  /* Ações do mês: uma faixa deslizante em vez de três linhas empilhadas,
+     para os números do mês aparecerem sem rolar. */
+  .sh > .tools.acoes-mes {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    padding-bottom: 2px;
+    margin-inline: -2px;
+    padding-inline: 2px;
+  }
+  .sh > .tools.acoes-mes::-webkit-scrollbar {
+    display: none;
+  }
+  /* esmaecido na borda direita: mostra que há mais botões ao lado */
+  .sh > .tools.acoes-mes {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .sh > .tools.acoes-mes > button {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+
+  /* O FAB flutua sobre o fim do conteúdo: garante que a última linha
+     de qualquer lista continue alcançável. */
+  main > section.card:last-of-type {
+    padding-bottom: 76px;
+  }
+}
+
+/* Cards de indicadores: mesma altura mesmo quando o título quebra em duas linhas. */
+.st5 > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 92px;
+}
