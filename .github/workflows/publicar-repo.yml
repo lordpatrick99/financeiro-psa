@@ -1,6 +1,7 @@
 name: Publicar do repositório
-# Publica o site direto do que está no repositório a cada commit na main.
-# Testa os cálculos e a tela antes; se algum teste falhar, nada é publicado.
+# Dois jobs: "testar" roda em pull request e na main; "publicar" só na main, e
+# só depois que testar passar. Assim um PR é barrado antes de entrar, em vez de
+# entrar e só então descobrir que não dá para publicar.
 on:
   push:
     branches: [main]
@@ -17,20 +18,14 @@ on:
       - "src/**"
       - "tools/**"
       - ".github/workflows/**"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  publicar:
+  testar:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,9 +65,27 @@ jobs:
         # mede o que vai para o ar, já minificado e comprimido.
         # Falha se uma biblioteca nova entrar sem ninguém perceber.
         run: node tools/orcamento.mjs site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - name: Guardar o site montado
+        # só quando for publicar; num pull request o job para aqui
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
         with:
           path: site
+
+  publicar:
+    needs: testar
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       - id: deploy
         uses: actions/deploy-pages@v4
