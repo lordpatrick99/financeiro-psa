@@ -2,6 +2,7 @@
 // VERSAO é trocada automaticamente na publicação (GitHub Actions) pelo código do commit.
 const VERSAO = "__VERSAO__";
 const C = "fpsa-" + (VERSAO.startsWith("__") ? "v23" : VERSAO);
+// firebase-messaging-compat.js não entra aqui: só é baixado ao ligar as notificações.
 const ARQ = [
   "./",
   "index.html",
@@ -9,7 +10,6 @@ const ARQ = [
   "js/vendor/firebase-app-compat.js",
   "js/vendor/firebase-auth-compat.js",
   "js/vendor/firebase-firestore-compat.js",
-  "js/vendor/firebase-messaging-compat.js",
   "js/firebase-config.js",
   "js/nuvem.js",
   "js/icones.js",
