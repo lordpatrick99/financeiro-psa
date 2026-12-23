@@ -1,0 +1,6 @@
+# o CI roda npm install --no-save para o Playwright; isto evita que a pasta
+# acabe commitada por engano
+node_modules/
+package-lock.json
+# pasta temporária da publicação
+site/

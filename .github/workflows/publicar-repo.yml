@@ -16,6 +16,7 @@ on:
       - "tests/**"
       - "src/**"
       - "tools/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,6 +45,10 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
           node --test tests/tela.test.mjs
+      - name: Testar o service worker (registra e fica ativo)
+        run: node --test tests/sw.test.mjs
+      - name: Testar a camada de nuvem (Firebase de mentira)
+        run: node --test tests/nuvem.test.mjs
       - name: Montar site
         run: |
           mkdir -p site
@@ -61,6 +66,10 @@ jobs:
           ln -s ../node_modules site/node_modules
           node --test site/tests/tela.test.mjs
           rm -rf site/tests site/node_modules
+      - name: Conferir o orçamento de peso da primeira tela
+        # mede o que vai para o ar, já minificado e comprimido.
+        # Falha se uma biblioteca nova entrar sem ninguém perceber.
+        run: node tools/orcamento.mjs site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -422,7 +422,7 @@
     <main class="wrap" id="vNeg" hidden>
       <section class="card">
         <div class="sh">
-          <div class="tools">
+          <div class="tools mesnav">
             <button id="cPrev" aria-label="Mês anterior">
               <svg
                 class="ico"
@@ -457,7 +457,7 @@
               </svg></button
             ><button id="cHoje">Hoje</button>
           </div>
-          <div class="tools">
+          <div class="tools acoes-mes">
             <button class="pri btn-rec" id="nRec">
               + Receita</button
             ><button class="pri btn-desp" id="nDesp">
@@ -655,7 +655,7 @@
             <h2>Meus gastos no cartão</h2>
             <p>Mês aberto em destaque · toque num mês para abrir</p>
           </div>
-          <div class="tools">
+          <div class="tools mesnav">
             <button id="mbPrev" aria-label="Meses anteriores">
               <svg
                 class="ico"
@@ -695,7 +695,7 @@
       </section>
       <section class="card">
         <div class="sh">
-          <div class="tools">
+          <div class="tools mesnav">
             <button id="ctPrev" aria-label="Mês anterior">
               <svg
                 class="ico"
@@ -1143,21 +1143,48 @@
       <span id="tMsg"></span><button id="tUndo">Desfazer</button>
     </div>
 
-    <script src="js/vendor/firebase-app-compat.js"></script>
-    <script src="js/vendor/firebase-auth-compat.js"></script>
-    <script src="js/vendor/firebase-firestore-compat.js"></script>
-    <script src="js/vendor/firebase-messaging-compat.js"></script>
-    <script src="js/firebase-config.js"></script>
-    <script src="js/nuvem.js"></script>
-    <script src="js/icones.js"></script>
-    <script src="js/calculos.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/interface.js"></script>
-    <script src="js/alenpay.js"></script>
+    <!-- defer: baixam em paralelo com o HTML e executam na ordem, depois do parse.
+         firestore-compat e messaging-compat ficam de fora: o nuvem.js os busca
+         na primeira vez que precisa, para a tela de login não esperar por eles. -->
+    <script defer src="js/vendor/firebase-app-compat.js"></script>
+    <script defer src="js/vendor/firebase-auth-compat.js"></script>
+    <script defer src="js/firebase-config.js"></script>
+    <script defer src="js/nuvem.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/calculos.js"></script>
+    <script defer src="js/app.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/alenpay.js"></script>
 
     <script>
-      if ("serviceWorker" in navigator && location.protocol === "https:")
-        navigator.serviceWorker.register("sw.js").catch(() => {});
+      // O service worker guarda a tela para abrir offline. Se falhar, o app
+      // continua funcionando, mas sem offline nem push — e isso precisa aparecer:
+      // antes o erro era engolido por um catch vazio.
+      window.swEstado = { estado: "indisponivel" };
+      // isSecureContext em vez de protocol === "https:": localhost também é
+      // origem segura, e assim o teste automático consegue exercitar o registro.
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        window.swEstado = { estado: "registrando" };
+        navigator.serviceWorker.register("sw.js").then(
+          (reg) => {
+            // alguns ambientes (e o teste de tela) resolvem sem registro
+            window.swEstado = reg
+              ? { estado: "ok", escopo: reg.scope }
+              : { estado: "indisponivel" };
+          },
+          (e) => {
+            window.swEstado = {
+              estado: "falhou",
+              erro: String((e && e.message) || e),
+            };
+            console.error(
+              "[AlenBank] service worker não registrou — sem offline nem notificações:",
+              e,
+            );
+            document.dispatchEvent(new CustomEvent("sw-falhou", { detail: window.swEstado }));
+          },
+        );
+      }
     </script>
   </body>
 </html>

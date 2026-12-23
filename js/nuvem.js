@@ -32,9 +32,28 @@
   }
 
   firebase.initializeApp(CFG);
-  const auth = firebase.auth(),
-    db = firebase.firestore();
+  const auth = firebase.auth();
   N.ativo = true;
+
+  // Carrega um script do próprio site uma única vez.
+  const scripts = new Map();
+  function carregarScript(src) {
+    if (!scripts.has(src))
+      scripts.set(
+        src,
+        new Promise((ok, erro) => {
+          const e = document.createElement("script");
+          e.src = src;
+          e.onload = () => ok();
+          e.onerror = () => {
+            scripts.delete(src);
+            erro(new Error("Não consegui baixar " + src));
+          };
+          document.head.appendChild(e);
+        }),
+      );
+    return scripts.get(src);
+  }
 
   /* ---------- login Google ---------- */
   const prov = new firebase.auth.GoogleAuthProvider();
@@ -86,11 +105,25 @@
   N.msgErro = msgErro;
 
   /* ---------- dados ---------- */
-  const META = db.doc("alenbank/meta"),
-    PARTES = META.collection("partes"),
-    LOG = META.collection("log"),
-    BKP = META.collection("backups"),
-    TOK = META.collection("tokens");
+  // O SDK do Firestore é o maior pedaço do app (uns 100 KB comprimidos) e não serve
+  // para nada na tela de login. Ele só é baixado na primeira vez que alguém mexe nos
+  // dados, então a primeira tela deixa de esperar por ele.
+  let db, META, PARTES, LOG, BKP, TOK, pFs;
+  function fs() {
+    pFs ||= (firebase.firestore
+      ? Promise.resolve()
+      : carregarScript("js/vendor/firebase-firestore-compat.js")
+    ).then(() => {
+      db = firebase.firestore();
+      META = db.doc("alenbank/meta");
+      PARTES = META.collection("partes");
+      LOG = META.collection("log");
+      BKP = META.collection("backups");
+      TOK = META.collection("tokens");
+    });
+    return pFs;
+  }
+  N.prontoDados = fs;
   const PEDACO = 700000; // caracteres por documento (limite do Firestore é ~1 MB)
   // seções: cada uma é salva só quando muda
   const SEC = ["alenpay", "cartao", "serie", "historico", "lanc"];
@@ -130,6 +163,7 @@
   }
 
   N.carregar = async () => {
+    await fs();
     const meta = await META.get({ source: "server" });
     if (!meta.exists) return { vazio: true, versao: 0, data: "{}" };
     const obj = await lerTudo(meta);
@@ -143,12 +177,14 @@
     };
   };
   N.versao = async () => {
+    await fs();
     const m = await META.get({ source: "server" });
     return m.exists ? m.data().versao || 0 : 0;
   };
 
   // salva só as seções que mudaram, numa transação (versão conferida na hora)
   N.salvar = async (json, ver, msgs) => {
+    await fs();
     const obj = JSON.parse(json),
       secs = dividir(obj);
     let conflito = null,
@@ -215,11 +251,27 @@
   };
 
   // avisa quando outro aparelho salvar (tempo real)
-  N.escutar = (fn) =>
-    META.onSnapshot(
-      (d) => d.exists && !d.metadata.hasPendingWrites && fn(d.data().versao || 0),
-      () => {},
-    );
+  // Devolve a função que cancela, igual a antes — mas como o SDK pode ainda estar
+  // baixando, a inscrição acontece quando ele chega, e cancelar antes disso impede
+  // que ela chegue a abrir.
+  N.escutar = (fn) => {
+    let desligar = null,
+      cancelado = false;
+    fs()
+      .then(() => {
+        if (cancelado) return;
+        desligar = META.onSnapshot(
+          (d) => d.exists && !d.metadata.hasPendingWrites && fn(d.data().versao || 0),
+          () => {},
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+      if (desligar) desligar();
+      desligar = null;
+    };
+  };
 
   /* ---------- log de auditoria ---------- */
   // lista enxuta de campos que mudaram: caminho, antes e depois (cortados)
@@ -266,6 +318,7 @@
   }
   N.diferencas = diferencas;
   N.listarLog = async (n = 60) => {
+    await fs();
     const q = await LOG.orderBy("t", "desc").limit(n).get();
     return q.docs.map((d) => ({ id: d.id, ...d.data() }));
   };
@@ -277,6 +330,7 @@
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   };
   async function gravarBackup(id, obj) {
+    await fs();
     const j = JSON.stringify(obj),
       b = db.batch(),
       ref = BKP.doc(id);
@@ -299,6 +353,7 @@
   }
   let bkHoje = "";
   async function backupDoDia(obj) {
+    await fs();
     const id = dia();
     if (bkHoje === id) return;
     bkHoje = id;
@@ -312,6 +367,7 @@
     return id;
   };
   N.listarBackups = async () => {
+    await fs();
     const q = await BKP.orderBy("t", "desc").limit(45).get();
     return q.docs.map((d) => {
       const x = d.data(),
@@ -325,6 +381,7 @@
     });
   };
   N.restaurar = async (id) => {
+    await fs();
     const ref = BKP.doc(id),
       cab = await ref.get();
     if (!cab.exists) throw new Error("Backup não encontrado");
@@ -341,11 +398,28 @@
   };
 
   /* ---------- notificações push (FCM) ---------- */
+  // O SDK de mensagens (40 KB) só é baixado quando alguém liga as notificações,
+  // em vez de pesar em toda abertura do app.
+  let pMsg = null;
+  function carregarMessaging() {
+    if (firebase.messaging) return Promise.resolve();
+    pMsg ||= new Promise((ok, erro) => {
+      const s = document.createElement("script");
+      s.src = "js/vendor/firebase-messaging-compat.js";
+      s.onload = () => ok();
+      s.onerror = () => {
+        pMsg = null;
+        erro(new Error("Não consegui baixar o módulo de notificações."));
+      };
+      document.head.appendChild(s);
+    });
+    return pMsg;
+  }
+  // Checagem sem o SDK: só o que o navegador oferece.
   N.pushSuportado = () =>
     "serviceWorker" in navigator &&
     "PushManager" in window &&
-    "Notification" in window &&
-    !!(firebase.messaging && firebase.messaging.isSupported && firebase.messaging.isSupported());
+    "Notification" in window;
   N.ativarPush = async () => {
     if (!N.pushSuportado())
       throw new Error(
@@ -353,6 +427,10 @@
           ? "No iPhone, primeiro instale o app (Compartilhar › Adicionar à Tela de Início) e abra por lá."
           : "Este navegador não aceita notificações.",
       );
+    await fs();
+    await carregarMessaging();
+    if (!(firebase.messaging.isSupported && (await firebase.messaging.isSupported())))
+      throw new Error("Este navegador não aceita notificações.");
     const p = await Notification.requestPermission();
     if (p !== "granted") throw new Error("Notificações não foram permitidas.");
     const reg = await navigator.serviceWorker.ready;
@@ -383,6 +461,7 @@
     }
   };
   N.desativarPush = async () => {
+    await fs();
     let t = "";
     try {
       t = localStorage.getItem("fpsa_push") || "";
@@ -390,6 +469,7 @@
     } catch {}
     if (t) await TOK.doc(t).delete().catch(() => {});
     try {
+      await carregarMessaging();
       await firebase.messaging().deleteToken();
     } catch {}
   };
