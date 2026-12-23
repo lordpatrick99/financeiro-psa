@@ -193,15 +193,18 @@
     const s = $("#st");
     s.className = "pill " + k;
     s.lastElementChild.textContent = t;
+    // No celular o selo encolhe para um pontinho colorido e o texto some da tela.
+    // O rótulo acessível e o title mantêm o significado em qualquer largura.
+    s.setAttribute("aria-label", t);
+    s.title = t;
     // desconectado: o selo vira um botão que abre o "Conectar"
     if (k === "err") {
       s.setAttribute("role", "button");
       s.tabIndex = 0;
-      s.title = "Conectar o app à sua base";
+      s.title = t + " — toque para conectar o app à sua base";
     } else {
       s.removeAttribute("role");
       s.removeAttribute("tabindex");
-      s.removeAttribute("title");
     }
   }
   let tt;
