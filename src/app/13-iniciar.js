@@ -102,9 +102,7 @@
     $("#bSair").onclick = () =>
       form("Sair da conta", [], async () => {
         await Nuvem.sair();
-        try {
-          localStorage.removeItem("financeiro_psa_cache");
-        } catch {}
+        await Cache.apagar();
         location.reload();
       }, {
         ok: "Sair",
@@ -120,11 +118,11 @@
       iniciar();
     });
   else if (ONLINE) iniciar();
-  function iniciar() {
+  async function iniciar() {
     try {
-      const c = localStorage.getItem("financeiro_psa_cache");
+      const c = await Cache.ler();
       if (c) {
-        S = norm(JSON.parse(c));
+        S = norm(c);
         render();
         status("busy", "Atualizando…");
       }
@@ -180,11 +178,11 @@
           .catch(() => {});
     });
   }
-  if (!ONLINE) {
+  if (!ONLINE) (async () => {
     try {
-      const c = localStorage.getItem("financeiro_psa_cache");
+      const c = await Cache.ler();
       if (c) {
-        S = norm(JSON.parse(c));
+        S = norm(c);
         if (!S.cartao) semearCartao();
         virarMes();
         autoSant();
@@ -202,5 +200,5 @@
       localStorage.setItem("fpsa_conectar_visto", "1");
     } catch {}
     if (!viu) setTimeout(conectar, 300);
-  }
+  })();
 }

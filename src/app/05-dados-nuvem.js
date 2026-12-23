@@ -135,10 +135,10 @@
   }
   let ver = 0,
     info = {};
+  // grava no IndexedDB sem esperar: o Cache já engole os erros e descarta
+  // gravações intermediárias quando chegam várias seguidas
   const cache = () => {
-    try {
-      localStorage.setItem("financeiro_psa_cache", JSON.stringify(S));
-    } catch {}
+    Cache.gravar(S);
   };
   function queue() {
     cache();
